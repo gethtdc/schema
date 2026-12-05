@@ -1,0 +1,50 @@
+{
+  "schemaVersion": "1.0",
+  "meta": {
+    "title": "Extensions and Screen-Only Content",
+    "lang": "en"
+  },
+  "root": [
+    {
+      "type": "section",
+      "id": "extensions",
+      "contents": [
+        {
+          "type": "h1",
+          "contents": [{ "type": "text", "value": "Extensions" }]
+        },
+        {
+          "type": "p",
+          "contents": [
+            { "type": "text", "value": "An extension is namespaced and opaque to the schema. Consumers that do not recognize it must ignore it rather than fail validation." }
+          ]
+        },
+        {
+          "type": "ext",
+          "id": "callout-1",
+          "namespace": "example",
+          "name": "callout",
+          "data": {
+            "tone": "note",
+            "message": "Rendered only by consumers that understand example:callout."
+          }
+        },
+        {
+          "type": "p",
+          "config": { "screenOnly": true },
+          "contents": [
+            { "type": "text", "value": "This paragraph is part of the screen-only layer. It stays in the document AST and is never dropped during normalization." }
+          ]
+        },
+        {
+          "type": "ext",
+          "namespace": "example",
+          "name": "chart",
+          "data": {
+            "series": [1, 2, 3, 5, 8]
+          }
+        }
+      ]
+    }
+  ]
+}

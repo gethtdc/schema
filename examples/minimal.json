@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "1.0",
+  "meta": {
+    "title": "A Short Note",
+    "lang": "en"
+  },
+  "root": [
+    {
+      "type": "p",
+      "contents": [
+        { "type": "text", "value": "Hello, world." }
+      ]
+    }
+  ]
+}

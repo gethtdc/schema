@@ -1,0 +1,154 @@
+{
+  "schemaVersion": "1.0",
+  "meta": {
+    "filename": "one-source-consistent-output",
+    "title": "One Source, Consistent Output",
+    "subtitle": "A worked example of the HTDC 1.0 document model",
+    "authors": ["Ada Lovelace", "Grace Hopper"],
+    "date": "2026-12-05",
+    "lang": "en",
+    "keywords": ["htdc", "schema", "example"]
+  },
+  "root": [
+    {
+      "type": "abstract",
+      "id": "abstract",
+      "contents": [
+        {
+          "type": "p",
+          "contents": [
+            { "type": "text", "value": "This document is a small but complete HTDC Doc. It exercises " },
+            { "type": "text", "value": "metadata, sections, headings, paragraphs, figures, and marks", "marks": [{ "type": "italic" }] },
+            { "type": "text", "value": " without storing any presentation data." }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "id": "introduction",
+      "contents": [
+        {
+          "type": "h1",
+          "id": "introduction-heading",
+          "contents": [{ "type": "text", "value": "Introduction" }]
+        },
+        {
+          "type": "p",
+          "contents": [
+            { "type": "text", "value": "HTDC Schema describes the structure of a document. Styling belongs to a " },
+            { "type": "text", "value": "style profile", "marks": [{ "type": "italic" }] },
+            { "type": "text", "value": ", which the " },
+            { "type": "text", "value": "HTDC website", "marks": [{ "type": "link", "href": "https://htdc.sadgabi20.dev/" }] },
+            { "type": "text", "value": " documents separately." }
+          ]
+        },
+        {
+          "type": "p",
+          "config": { "screenOnly": true },
+          "contents": [
+            { "type": "text", "value": "This paragraph carries " },
+            { "type": "text", "value": "screenOnly", "marks": [{ "type": "code" }] },
+            { "type": "text", "value": ", so a renderer may show it on screen and omit it from print." }
+          ]
+        },
+        {
+          "type": "blockquote",
+          "config": { "attribution": "The HTDC specification" },
+          "contents": [
+            {
+              "type": "p",
+              "contents": [
+                { "type": "text", "value": "The schema is the product; every other component depends on it." }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "id": "structure",
+      "contents": [
+        {
+          "type": "h1",
+          "contents": [{ "type": "text", "value": "Structure" }]
+        },
+        {
+          "type": "h2",
+          "contents": [{ "type": "text", "value": "Headings" }]
+        },
+        {
+          "type": "p",
+          "contents": [
+            { "type": "text", "value": "Headings " },
+            { "type": "text", "value": "h1", "marks": [{ "type": "code" }] },
+            { "type": "text", "value": " through " },
+            { "type": "text", "value": "h4", "marks": [{ "type": "code" }] },
+            { "type": "text", "value": " introduce sections of the body. Numbering is computed at render time and never stored." }
+          ]
+        },
+        {
+          "type": "h3",
+          "contents": [{ "type": "text", "value": "Paragraphs" }]
+        },
+        {
+          "type": "p",
+          "contents": [
+            { "type": "text", "value": "A paragraph is a run of inline text. It may mix plain text, " },
+            { "type": "text", "value": "italic", "marks": [{ "type": "italic" }] },
+            { "type": "text", "value": ", " },
+            { "type": "text", "value": "bold", "marks": [{ "type": "bold" }] },
+            { "type": "text", "value": ", and " },
+            { "type": "text", "value": "code", "marks": [{ "type": "code" }] },
+            { "type": "text", "value": " runs." }
+          ]
+        },
+        {
+          "type": "h4",
+          "config": { "enum": false },
+          "contents": [{ "type": "text", "value": "Unnumbered note" }]
+        },
+        {
+          "type": "p",
+          "contents": [
+            { "type": "text", "value": "Level 4 headings are unnumbered by default; this one is explicitly unnumbered." }
+          ]
+        },
+        { "type": "thematicBreak" }
+      ]
+    },
+    {
+      "type": "section",
+      "id": "figures",
+      "contents": [
+        {
+          "type": "h1",
+          "contents": [{ "type": "text", "value": "Figures" }]
+        },
+        {
+          "type": "p",
+          "contents": [
+            { "type": "text", "value": "A figure wraps content with a caption and an optional number." }
+          ]
+        },
+        {
+          "type": "figure",
+          "id": "fig-pipeline",
+          "contents": [
+            {
+              "type": "img",
+              "src": "./pipeline.png",
+              "alt": "A document flowing from one producer to several consumers",
+              "config": { "width": 0.8 }
+            }
+          ],
+          "caption": [
+            { "type": "text", "value": "One source flows through independent consumers." }
+          ],
+          "config": { "label": "Figure", "numbered": true }
+        }
+      ]
+    }
+  ]
+}

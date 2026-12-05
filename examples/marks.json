@@ -1,0 +1,85 @@
+{
+  "schemaVersion": "1.0",
+  "meta": {
+    "title": "Inline Marks",
+    "lang": "en"
+  },
+  "root": [
+    {
+      "type": "section",
+      "id": "inline-marks",
+      "contents": [
+        {
+          "type": "h1",
+          "contents": [{ "type": "text", "value": "Inline Marks" }]
+        },
+        {
+          "type": "p",
+          "contents": [
+            { "type": "text", "value": "Italic: " },
+            { "type": "text", "value": "emphasis", "marks": [{ "type": "italic" }] },
+            { "type": "text", "value": ". Bold: " },
+            { "type": "text", "value": "strong", "marks": [{ "type": "bold" }] },
+            { "type": "text", "value": ". Code: " },
+            { "type": "text", "value": "const x = 1;", "marks": [{ "type": "code" }] },
+            { "type": "text", "value": "." }
+          ]
+        },
+        {
+          "type": "h2",
+          "contents": [{ "type": "text", "value": "Links" }]
+        },
+        {
+          "type": "p",
+          "contents": [
+            { "type": "text", "value": "See the " },
+            { "type": "text", "value": "HTDC website", "marks": [{ "type": "link", "href": "https://htdc.sadgabi20.dev/" }] },
+            { "type": "text", "value": "." }
+          ]
+        },
+        {
+          "type": "h2",
+          "contents": [{ "type": "text", "value": "Combinations" }]
+        },
+        {
+          "type": "p",
+          "contents": [
+            { "type": "text", "value": "Marks compose: " },
+            {
+              "type": "text",
+              "value": "an italic link",
+              "marks": [
+                { "type": "italic" },
+                { "type": "link", "href": "https://example.com/" }
+              ]
+            },
+            { "type": "text", "value": " and " },
+            {
+              "type": "text",
+              "value": "bold code",
+              "marks": [{ "type": "bold" }, { "type": "code" }]
+            },
+            { "type": "text", "value": "." }
+          ]
+        },
+        {
+          "type": "h2",
+          "contents": [{ "type": "text", "value": "Line breaks" }]
+        },
+        {
+          "type": "p",
+          "contents": [{ "type": "text", "value": "First line." }]
+        },
+        {
+          "type": "br",
+          "config": { "count": 2 }
+        },
+        {
+          "type": "p",
+          "contents": [{ "type": "text", "value": "After two line breaks." }]
+        },
+        { "type": "thematicBreak" }
+      ]
+    }
+  ]
+}
