@@ -1,6 +1,6 @@
 {
   "name": "@htdc/schema",
-  "version": "0.0.2",
+  "version": "1.0.0",
   "description": "The standard schema for HTDC documents",
   "main": "index.js",
   "scripts": {
