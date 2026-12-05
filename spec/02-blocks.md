@@ -10,7 +10,7 @@ This document specifies the **block nodes** of the HTDC Schema. Block nodes are 
 
 Inline text is specified in `03-inlines.md`. Marks (italic, bold, code, and links) are specified in `04-marks.md`.
 
-Version 1.0 defines lists as `list` nodes carrying a required `listType`, with entries represented by `item` nodes. Ordered lists select a marker from the defined inventory; the marker's visual rendering is a consumer concern.
+Version 1.0 defines lists as `list` nodes carrying a required `listType`, with entries represented by `listItem` nodes. Ordered lists select a marker from the defined inventory; the marker's visual rendering is a consumer concern.
 
 Version 1.0 defines tables with the HTML table structure: a `table` contains row groups, a row group contains rows, and a row contains header or data cells.
 
@@ -60,11 +60,11 @@ Block nodes fall into two categories:
 
 **Restricted nodes** may appear only in a specific position:
 
-- `item` only inside `list.contents`.
-- `thead`, `tbody`, and `tfoot` only inside `table.contents`.
-- `tr` only inside the contents of a row group (`thead`, `tbody`, or `tfoot`).
-- `th` and `td` only inside `tr.contents`.
-- A nested `list` inside an `item` is a flow node, but the `item` itself remains restricted.
+- `listItem` only inside `list.contents`.
+- `tableHead`, `tableBody`, and `tableFoot` only inside `table.contents`.
+- `tableRow` only inside the contents of a row group (`tableHead`, `tableBody`, or `tableFoot`).
+- `tableHeaderCell` and `tableDataCell` only inside `tableRow.contents`.
+- A nested `list` inside a `listItem` is a flow node, but the `listItem` itself remains restricted.
 
 A restricted node appearing anywhere else is invalid (`INVALID_NODE_POSITION`).
 
@@ -87,8 +87,8 @@ A grouping of blocks. Sections are what renderers use for page-level decisions (
   "type": "section",
   "id": "intro",
   "contents": [
-    { "type": "h1", "contents": [{ "type": "text", "value": "Introduction" }] },
-    { "type": "p", "contents": [{ "type": "text", "value": "…" }] }
+    { "type": "heading1", "contents": [{ "type": "text", "value": "Introduction" }] },
+    { "type": "paragraph", "contents": [{ "type": "text", "value": "…" }] }
   ]
 }
 ```
@@ -109,7 +109,7 @@ A document abstract. Renderers typically place it at the top of the first page, 
 {
   "type": "abstract",
   "contents": [
-    { "type": "p", "contents": [{ "type": "text", "value": "This paper…" }] }
+    { "type": "paragraph", "contents": [{ "type": "text", "value": "This paper…" }] }
   ]
 }
 ```
@@ -128,7 +128,7 @@ A quotation from another source.
 {
   "type": "blockquote",
   "contents": [
-    { "type": "p", "contents": [{ "type": "text", "value": "…" }] }
+    { "type": "paragraph", "contents": [{ "type": "text", "value": "…" }] }
   ],
   "config": { "attribution": "Ada Lovelace" }
 }
@@ -139,18 +139,18 @@ A quotation from another source.
 | `contents`           | Yes      | Array of flow block nodes, non-empty |
 | `config.attribution` | No       | String; the source of the quotation  |
 
-`config.attribution` is a plain string, not inline content. Producers that need formatting or links in an attribution SHOULD use a following `p` node instead. A blockquote without an attribution is valid.
+`config.attribution` is a plain string, not inline content. Producers that need formatting or links in an attribution SHOULD use a following `paragraph` node instead. A blockquote without an attribution is valid.
 
 ### 2.4 `figure`
 
-A figure: a block of content (typically a single `img`, but possibly several blocks) with a caption and an optional number.
+A figure: a block of content (typically a single `image`, but possibly several blocks) with a caption and an optional number.
 
 ```json
 {
   "type": "figure",
   "id": "fig-arch",
   "contents": [
-    { "type": "img", "src": "./arch.png", "alt": "System architecture" }
+    { "type": "image", "src": "./arch.png", "alt": "System architecture" }
   ],
   "caption": [{ "type": "text", "value": "System architecture" }],
   "config": { "label": "Figure", "numbered": true }
@@ -170,30 +170,30 @@ When `config.numbered` is true, the renderer assigns the figure a number in docu
 
 ## 3. Headings
 
-Headings are the structural markers that introduce sections of the body. HTDC Schema defines four heading levels, `h1` (highest) through `h4` (lowest). The document title and subtitle are metadata (`meta.title`, `meta.subtitle`), not heading nodes, and do not participate in this hierarchy.
+Headings are the structural markers that introduce sections of the body. HTDC Schema defines four heading levels, `heading1` (highest) through `heading4` (lowest). The document title and subtitle are metadata (`meta.title`, `meta.subtitle`), not heading nodes, and do not participate in this hierarchy.
 
 ```json
 {
-  "type": "h2",
+  "type": "heading2",
   "id": "the-acronym",
   "contents": [{ "type": "text", "value": "The acronym" }],
-  "config": { "enum": true }
+  "config": { "numbered": true }
 }
 ```
 
 | Field            | Required | Notes                                      |
 |------------------|----------|--------------------------------------------|
 | `contents`       | Yes      | Array of inline nodes, non-empty           |
-| `config.enum`    | No       | Boolean; whether the heading is numbered   |
+| `config.numbered`    | No       | Boolean; whether the heading is numbered   |
 | `config.screenOnly` | No    | Boolean; see §1                            |
 
-`h1`, `h2`, `h3`, and `h4` are the only heading types. `h5`, `h6`, and other heading-like types are not defined in version 1.0 and are invalid (`UNKNOWN_NODE_TYPE`).
+`heading1`, `heading2`, `heading3`, and `heading4` are the only heading types. `heading5`, `heading6`, and other heading-like types are not defined in version 1.0 and are invalid (`UNKNOWN_NODE_TYPE`).
 
 ### 3.1 Numbering
 
-`config.enum` expresses author intent: when true, the heading participates in automatic numbering. The actual number (for example, `2.1`) is computed at render time from the heading hierarchy and the style profile; it is never stored in the AST.
+`config.numbered` expresses author intent: when true, the heading participates in automatic numbering. The actual number (for example, `2.1`) is computed at render time from the heading hierarchy and the style profile; it is never stored in the AST.
 
-The default is `true` for `h1`, `h2`, and `h3`, and `false` for `h4`, so a producer can omit `config` entirely for the common case. A style profile MAY ignore numbering or replace it with its own presentation.
+The default is `true` for `heading1`, `heading2`, and `heading3`, and `false` for `heading4`, so a producer can omit `config` entirely for the common case. A style profile MAY ignore numbering or replace it with its own presentation.
 
 Numbering is not text content. Producers MUST NOT store rendered heading numbers in `contents`.
 
@@ -203,11 +203,11 @@ The schema does not define page breaks. A style profile may require, for example
 
 ## 4. Paragraphs
 
-`p` is a block of continuous text that develops a single idea or topic.
+`paragraph` is a block of continuous text that develops a single idea or topic.
 
 ```json
 {
-  "type": "p",
+  "type": "paragraph",
   "contents": [
     { "type": "text", "value": "This is a paragraph. " },
     { "type": "text", "value": "This part is italic.", "marks": [{ "type": "italic" }] }
@@ -223,23 +223,23 @@ A paragraph whose `contents` array is empty is valid but SHOULD be omitted, beca
 
 ## 5. Lists
 
-A list is an ordered, unordered, or definition list. A `list` node carries a `listType`, and its entries are `item` nodes.
+A list is an ordered, unordered, or definition list. A `list` node carries a `listType`, and its entries are `listItem` nodes.
 
 ```json
 {
   "type": "list",
-  "listType": "ol",
+  "listType": "ordered",
   "config": { "marker": "lower-alpha-parenthesis", "start": 1 },
   "contents": [
     {
-      "type": "item",
+      "type": "listItem",
       "contents": [
         { "type": "text", "value": "Case one" },
         {
           "type": "list",
-          "listType": "ul",
+          "listType": "unordered",
           "contents": [
-            { "type": "item", "contents": [{ "type": "text", "value": "Detail" }] }
+            { "type": "listItem", "contents": [{ "type": "text", "value": "Detail" }] }
           ]
         }
       ]
@@ -252,38 +252,38 @@ A list is an ordered, unordered, or definition list. A `list` node carries a `li
 
 | Field            | Required | Notes                                                     |
 |------------------|----------|-----------------------------------------------------------|
-| `contents`       | Yes      | Array of `item` nodes, non-empty                          |
-| `listType`       | Yes      | `"ul"`, `"ol"`, or `"dl"`                                 |
-| `config.start`   | No       | Integer ≥ 0; default `1`; only meaningful for `ol`        |
+| `contents`       | Yes      | Array of `listItem` nodes, non-empty                       |
+| `listType`       | Yes      | `"unordered"`, `"ordered"`, or `"definition"`              |
+| `config.start`   | No       | Integer ≥ 0; default `1`; only meaningful for ordered lists |
 | `config.marker`  | No       | Ordered marker; default `"decimal"`; see §5.3             |
 | `config.screenOnly` | No    | Boolean; see §1                                           |
 
 `listType` is REQUIRED. A list without `listType`, or with a value outside the three defined values, is invalid (`INVALID_LIST_TYPE`).
 
-- `"ul"` — unordered list. Items are introduced by bullets supplied by the style profile.
-- `"ol"` — ordered list. Items are introduced by the marker selected by `config.marker`, or by the style profile when `config.marker` is absent.
-- `"dl"` — definition list. Reserved for future revisions of the list model; a producer SHOULD NOT emit it until its item semantics are defined.
+- `"unordered"` — unordered list. Items are introduced by bullets supplied by the style profile.
+- `"ordered"` — ordered list. Items are introduced by the marker selected by `config.marker`, or by the style profile when `config.marker` is absent.
+- `"definition"` — definition list. Reserved for future revisions of the list model; a producer SHOULD NOT emit it until its item semantics are defined.
 
-### 5.2 `item`
+### 5.2 `listItem`
 
-An `item` is a single entry in a `list`. It is restricted: it may appear only inside `list.contents`.
+A `listItem` is a single entry in a `list`. It is restricted: it may appear only inside `list.contents`.
 
 | Field      | Required | Notes                                                       |
 |------------|----------|-------------------------------------------------------------|
 | `contents` | Yes      | Inline nodes, followed by at most one nested `list`         |
 
-An item consists of:
+A `listItem` consists of:
 
 - Its text, expressed as one or more inline nodes, which MUST contain non-whitespace content; and
 - Optionally, a single nested `list` placed after the text.
 
-An item MUST NOT contain a `p`, `img`, heading, `figure`, or any other block node. Only a nested `list` is permitted as block content inside an item (`INVALID_ITEM_CONTENT`). An item MUST NOT contain more than one nested list.
+A `listItem` MUST NOT contain a `paragraph`, `image`, heading, `figure`, or any other block node. Only a nested `list` is permitted as block content inside a `listItem` (`INVALID_ITEM_CONTENT`). A `listItem` MUST NOT contain more than one nested list.
 
 The marker itself (bullet or ordered marker) is not part of the item's contents. It is generated by the renderer from the list type, the item's position, and the list's `config.marker`.
 
 ### 5.3 Ordered-list markers
 
-`config.marker` selects the ordered marker for an `ol`. The following values are defined:
+`config.marker` selects the ordered marker for an `ordered` list. The following values are defined:
 
 | Marker value                | Example        | Intent    |
 |-----------------------------|----------------|-----------|
@@ -299,7 +299,7 @@ The marker itself (bullet or ordered marker) is not part of the item's contents.
 | `"upper-roman-parenthesis"` | `I)`           | Sequence  |
 | `"hierarchical-decimal"`    | `1.1.`, `1.1.1.` | Sequence |
 
-The default is `"decimal"`. A `config.marker` value not in this table is invalid (`INVALID_LIST_MARKER`). Markers are only defined for `ol`; a producer MUST NOT set `config.marker` on `ul` or `dl`.
+The default is `"decimal"`. A `config.marker` value not in this table is invalid (`INVALID_LIST_MARKER`). Markers are only defined for ordered lists; a producer MUST NOT set `config.marker` on an `unordered` or `definition` list.
 
 `config.marker` records the author's chosen marker. It does not record numbering state: counters are always resolved at render time.
 
@@ -311,13 +311,13 @@ An ordered list starts its counter at `config.start` (default `1`) and increment
 
 ### 5.5 Nesting and mixed lists
 
-Lists may nest: an `item` may contain one nested `list`. Each nested list has its own `listType` and, when ordered, its own `config.marker`. Ordered and unordered lists may therefore be mixed at different depths.
+Lists may nest: a `listItem` may contain one nested `list`. Each nested list has its own `listType` and, when ordered, its own `config.marker`. Ordered and unordered lists may therefore be mixed at different depths.
 
 The schema does not impose a maximum nesting depth. A style profile MAY impose one; producers targeting a profile MUST respect that profile's limit.
 
 ## 6. Tables
 
-Tables follow the HTML table model: a `table` contains row groups, a row group contains rows, and a row contains cells. A cell is either a header cell (`th`) or a data cell (`td`). A table may carry an inline caption and may participate in numbering.
+Tables follow the HTML table model: a `table` contains row groups, a row group contains rows, and a row contains cells. A cell is either a header cell (`tableHeaderCell`) or a data cell (`tableDataCell`). A table may carry an inline caption and may participate in numbering.
 
 ```json
 {
@@ -326,18 +326,18 @@ Tables follow the HTML table model: a `table` contains row groups, a row group c
   "caption": [{ "type": "text", "value": "Ordered-list markers" }],
   "contents": [
     {
-      "type": "thead",
+      "type": "tableHead",
       "contents": [
         {
-          "type": "tr",
+          "type": "tableRow",
           "contents": [
             {
-              "type": "th",
+              "type": "tableHeaderCell",
               "config": { "scope": "col" },
               "contents": [{ "type": "text", "value": "Marker" }]
             },
             {
-              "type": "th",
+              "type": "tableHeaderCell",
               "config": { "scope": "col" },
               "contents": [{ "type": "text", "value": "Form" }]
             }
@@ -346,20 +346,20 @@ Tables follow the HTML table model: a `table` contains row groups, a row group c
       ]
     },
     {
-      "type": "tbody",
+      "type": "tableBody",
       "contents": [
         {
-          "type": "tr",
+          "type": "tableRow",
           "contents": [
-            { "type": "td", "contents": [{ "type": "text", "value": "decimal" }] },
-            { "type": "td", "contents": [{ "type": "text", "value": "1." }] }
+            { "type": "tableDataCell", "contents": [{ "type": "text", "value": "decimal" }] },
+            { "type": "tableDataCell", "contents": [{ "type": "text", "value": "1." }] }
           ]
         },
         {
-          "type": "tr",
+          "type": "tableRow",
           "contents": [
-            { "type": "td", "contents": [{ "type": "text", "value": "lower-alpha" }] },
-            { "type": "td", "contents": [{ "type": "text", "value": "a." }] }
+            { "type": "tableDataCell", "contents": [{ "type": "text", "value": "lower-alpha" }] },
+            { "type": "tableDataCell", "contents": [{ "type": "text", "value": "a." }] }
           ]
         }
       ]
@@ -375,12 +375,12 @@ Tables follow the HTML table model: a `table` contains row groups, a row group c
 |---------------------------|-------------|
 | `<table>`                 | `table` |
 | `<caption>`               | `table.caption` (inline content) |
-| `<thead>`, `<tbody>`, `<tfoot>` | `thead`, `tbody`, `tfoot` |
-| `<tr>`                    | `tr` |
-| `<th>`                    | `th` |
-| `<td>`                    | `td` |
-| `<th scope="…">`          | `config.scope` on `th` |
-| `colspan`, `rowspan`      | `config.colspan`, `config.rowspan` on `th` or `td` |
+| `<thead>`, `<tbody>`, `<tfoot>` | `tableHead`, `tableBody`, `tableFoot` |
+| `<tr>`                    | `tableRow` |
+| `<th>`                    | `tableHeaderCell` |
+| `<td>`                    | `tableDataCell` |
+| `<th scope="…">`          | `config.scope` on `tableHeaderCell` |
+| `colspan`, `rowspan`      | `config.colspan`, `config.rowspan` on `tableHeaderCell` or `tableDataCell` |
 
 Column groups (`colgroup` and `col`) are not defined in version 1.0, because they exist mainly to carry presentational column widths; a style profile owns column presentation. Tables therefore describe structure and semantics, not layout.
 
@@ -388,61 +388,61 @@ Column groups (`colgroup` and `col`) are not defined in version 1.0, because the
 
 | Field              | Required | Notes                                                   |
 |--------------------|----------|---------------------------------------------------------|
-| `contents`         | Yes      | Array of `thead`, `tbody`, and `tfoot` nodes             |
+| `contents`         | Yes      | Array of `tableHead`, `tableBody`, and `tableFoot` nodes             |
 | `caption`          | No       | Array of inline nodes                                   |
 | `config.label`     | No       | String; default `"Table"`. Used in numbering: "Table 1" |
 | `config.numbered`  | No       | Boolean; default `true`                                 |
 | `config.screenOnly` | No      | Boolean; see §1                                         |
 
-`table.contents` MUST contain at least one `tbody` node. It MAY contain at most one `thead` and at most one `tfoot`; when present, `thead` MUST be the first row group and `tfoot` MUST be the last. A row group with an empty `contents` array makes the table invalid (`INVALID_TABLE_STRUCTURE`).
+`table.contents` MUST contain at least one `tableBody` node. It MAY contain at most one `tableHead` and at most one `tableFoot`; when present, `tableHead` MUST be the first row group and `tableFoot` MUST be the last. A row group with an empty `contents` array makes the table invalid (`INVALID_TABLE_STRUCTURE`).
 
 `table.caption` is inline content. It is rendered as the table's caption, not as a heading, and does not participate in the heading hierarchy.
 
 As with figures, `config.label` supplies the word used in numbering ("Table 1") and `config.numbered` controls whether the table takes part in numbering. The number is assigned at render time and is never stored in the AST.
 
-### 6.3 `thead`, `tbody`, `tfoot`
+### 6.3 `tableHead`, `tableBody`, `tableFoot`
 
 | Field      | Required | Notes                                |
 |------------|----------|--------------------------------------|
-| `contents` | Yes      | Array of `tr` nodes, non-empty       |
+| `contents` | Yes      | Array of `tableRow` nodes, non-empty       |
 
-`thead` holds header rows, `tbody` holds body rows, and `tfoot` holds footer rows. The distinction is semantic: a style profile decides how each group is presented and whether it repeats across pages. Row groups are restricted to `table.contents`.
+`tableHead` holds header rows, `tableBody` holds body rows, and `tableFoot` holds footer rows. The distinction is semantic: a style profile decides how each group is presented and whether it repeats across pages. Row groups are restricted to `table.contents`.
 
-### 6.4 `tr`
+### 6.4 `tableRow`
 
 | Field      | Required | Notes                                |
 |------------|----------|--------------------------------------|
-| `contents` | Yes      | Array of `th` or `td` nodes, non-empty |
+| `contents` | Yes      | Array of `tableHeaderCell` or `tableDataCell` nodes, non-empty |
 
-A row MAY mix header and data cells. A header cell in a body row identifies the row, so a table with headers in its first column does not need a separate `thead`.
+A row MAY mix header and data cells. A header cell in a body row identifies the row, so a table with headers in its first column does not need a separate `tableHead`.
 
-### 6.5 `th` and `td`
+### 6.5 `tableHeaderCell` and `tableDataCell`
 
 | Field               | Required | Notes                                                        |
 |---------------------|----------|--------------------------------------------------------------|
 | `contents`          | Yes      | Array of inline nodes; may be empty                          |
-| `config.scope`      | No       | `th` only: `"row"`, `"col"`, `"rowgroup"`, or `"colgroup"`   |
+| `config.scope`      | No       | `tableHeaderCell` only: `"row"`, `"col"`, `"rowgroup"`, or `"colgroup"`   |
 | `config.colspan`    | No       | Integer ≥ 1; default `1`                                     |
 | `config.rowspan`    | No       | Integer ≥ 1; default `1`                                     |
 | `config.screenOnly` | No       | Boolean; see §1                                              |
 
-`th` is a header cell and `td` is a data cell. The distinction is semantic, not visual; a style profile chooses whether header cells are bold, shaded, or otherwise distinguished.
+`tableHeaderCell` is a header cell and `tableDataCell` is a data cell. The distinction is semantic, not visual; a style profile chooses whether header cells are bold, shaded, or otherwise distinguished.
 
-`config.scope` is meaningful only on `th`, and declares whether the header applies to its row, its column, its row group, or its column group. A `config.scope` value outside the four defined values, or a `config.scope` on a `td`, is invalid (`INVALID_CONFIG`).
+`config.scope` is meaningful only on `tableHeaderCell`, and declares whether the header applies to its row, its column, its row group, or its column group. A `config.scope` value outside the four defined values, or a `config.scope` on a `tableDataCell`, is invalid (`INVALID_CONFIG`).
 
 `config.colspan` and `config.rowspan` follow HTML semantics: they state how many columns or rows the cell occupies. Both default to `1`; any other non-integer or a value below `1` is invalid (`INVALID_CELL_SPAN`). The schema does not require a rectangular grid; a table whose rows do not describe a consistent grid is still structurally valid, and a validator MAY report it as a warning.
 
-`th` and `td` contain inline nodes only in version 1.0. A future revision may allow flow content inside cells; until then, a producer that needs multiple paragraphs in a cell MUST use a single inline run or restructure the document.
+`tableHeaderCell` and `tableDataCell` contain inline nodes only in version 1.0. A future revision may allow flow content inside cells; until then, a producer that needs multiple paragraphs in a cell MUST use a single inline run or restructure the document.
 
 ## 7. Images
 
-### 7.1 `img`
+### 7.1 `image`
 
 An image interspersed in the flow.
 
 ```json
 {
-  "type": "img",
+  "type": "image",
   "src": "./photo.png",
   "alt": "A destroyer at sea",
   "config": { "width": 0.5 }
@@ -458,15 +458,15 @@ An image interspersed in the flow.
 
 `src` is a resource reference, not a document ID. Consumers resolve it according to their environment. An empty or missing `src` is invalid (`INVALID_IMAGE_SRC`). A `config.width` outside `(0, 1]` is invalid (`INVALID_IMAGE_WIDTH`); when absent, the style profile chooses the default width.
 
-An `img` is a flow node and MAY appear anywhere a block is legal. To give an image a caption or a figure number, wrap it in a `figure` (§2.4).
+An `image` is a flow node and MAY appear anywhere a block is legal. To give an image a caption or a figure number, wrap it in a `figure` (§2.4).
 
 ### 7.2 Images inside figures
 
-When an `img` is the content of a `figure`, the figure owns the caption and number. The image node itself remains caption-free and only carries `src`, `alt`, and its config.
+When an `image` is the content of a `figure`, the figure owns the caption and number. The image node itself remains caption-free and only carries `src`, `alt`, and its config.
 
 ## 8. Line breaks and thematic breaks
 
-### 8.1 `br`
+### 8.1 `lineBreak`
 
 An explicit line break in the flow.
 
@@ -474,7 +474,7 @@ An explicit line break in the flow.
 |-----------------|----------|--------------------------------------------|
 | `config.count`  | No       | Integer ≥ 1; default `1`                   |
 
-A `br` with `config.count: 2` represents two consecutive line breaks. Producers SHOULD use paragraph boundaries instead of runs of `br` nodes to express separation between prose blocks; `br` is for breaks that are part of the content.
+A `lineBreak` with `config.count: 2` represents two consecutive line breaks. Producers SHOULD use paragraph boundaries instead of runs of `lineBreak` nodes to express separation between prose blocks; `lineBreak` is for breaks that are part of the content.
 
 ### 8.2 `thematicBreak`
 
@@ -491,10 +491,10 @@ A thematic break between blocks.
 The namespaced extension node defined in `06-extensions.md` is a flow node and MAY appear anywhere a block is legal:
 
 ```json
-{ "type": "ext", "namespace": "example", "name": "chart", "data": {} }
+{ "type": "extension", "namespace": "example", "name": "chart", "data": {} }
 ```
 
-Consumers that do not recognize an extension MUST ignore it and MUST NOT fail validation because of it. A malformed `ext` node is invalid (`INVALID_EXT`).
+Consumers that do not recognize an extension MUST ignore it and MUST NOT fail validation because of it. A malformed `extension` node is invalid (`INVALID_EXT`).
 
 ## 10. Validation and error codes
 
@@ -506,16 +506,16 @@ The following error codes are produced during block validation. They are part of
 | `MISSING_CONTENTS`       | A node requires `contents` but it is absent or not an array |
 | `EMPTY_CONTAINER`        | A container's `contents` array is empty                     |
 | `INVALID_NODE_POSITION`  | A restricted node appears outside its permitted parent      |
-| `INVALID_LIST_TYPE`      | `listType` is missing or not `ul`, `ol`, or `dl`            |
+| `INVALID_LIST_TYPE`      | `listType` is missing or not `unordered`, `ordered`, or `definition`            |
 | `INVALID_LIST_MARKER`    | `config.marker` is unknown or used on a non-ordered list    |
 | `INVALID_LIST_START`     | `config.start` is not an integer ≥ 0                        |
-| `INVALID_ITEM_CONTENT`   | An `item` contains disallowed block content                 |
+| `INVALID_ITEM_CONTENT`   | A `listItem` contains disallowed block content                 |
 | `INVALID_TABLE_STRUCTURE` | A table, row group, or row has an invalid shape or order   |
 | `INVALID_CELL_SPAN`      | `config.colspan` or `config.rowspan` is not an integer ≥ 1  |
-| `INVALID_IMAGE_SRC`      | An `img` has a missing or empty `src`                       |
+| `INVALID_IMAGE_SRC`      | An `image` has a missing or empty `src`                       |
 | `INVALID_IMAGE_WIDTH`    | `config.width` is not a number in `(0, 1]`                  |
 | `INVALID_CONFIG`         | A known config field has the wrong type or value            |
-| `INVALID_EXT`            | An `ext` node is missing or malforms its required fields    |
+| `INVALID_EXT`            | An `extension` node is missing or malforms its required fields    |
 
 ## 11. What this document does not specify
 

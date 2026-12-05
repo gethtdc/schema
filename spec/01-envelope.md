@@ -112,7 +112,7 @@ Renderers MAY use it as the default output filename when the user has not specif
 
 `root` MAY be empty. An empty `root` is a valid document: it has metadata but no content. Consumers MUST accept it and SHOULD warn (`EMPTY_ROOT`), because an empty document is almost always a producer bug rather than an intention. A renderer MUST still produce output for it — a PDF with the title page and no body, an HTML document with the title and an empty `<body>`.
 
-**Any block node type is legal at the top level**. `section` is not required and is not privileged: a document whose `root` is `[{ "type":"h1", … }, { "type": "p", … }]` is as valid as one wrapped in a `section`. The choice is stylistic and belongs to the producer.
+**Any block node type is legal at the top level**. `section` is not required and is not privileged: a document whose `root` is `[{ "type":"heading1", … }, { "type": "paragraph", … }]` is as valid as one wrapped in a `section`. The choice is stylistic and belongs to the producer.
 
 Block nodes in `root` MUST NOT be nested arbitrarily deep without structure: a producer SHOULD wrap long sequences of blocks in `section` nodes, because sections are what renderers use for page-level decisions (starting a new page, numbering, running headers). A flat `root` with fifty paragraphs is valid but will render as one undifferentiated flow.
 
@@ -143,7 +143,7 @@ A more representative minimal document:
   },
   "root": [
     {
-      "type": "p",
+      "type": "paragraph",
       "contents": [
         { "type": "text", "value": "Hello, world." }
       ]

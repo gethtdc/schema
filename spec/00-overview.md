@@ -38,14 +38,14 @@ An HTDC Doc is the metadata-plus-AST document described by this specification. H
         "contents": [
             {
                 "id": "chapter1",
-                "type": "h1",
+                "type": "heading1",
                 "contents": [{"type": "text", "value": "Chapter 1" }],
                 "config": {
-                    "enum": true
+                    "numbered": true
                 }
             },
             {
-                "type": "p",
+                "type": "paragraph",
                 "contents": [
                     { "type": "text", "value": "This is the first paragraph of Chapter 1." },
                     { "type": "text", "value": "This part of the paragraph is in italics.", "marks": [{ "type": "italic" }] }
@@ -53,15 +53,15 @@ An HTDC Doc is the metadata-plus-AST document described by this specification. H
             },
             {
                 "type": "list",
-                "listType": "ol",
+                "listType": "ordered",
                 "config": { "marker": "decimal" },
                 "contents": [
                     {
-                        "type": "item",
+                        "type": "listItem",
                         "contents": [{ "type": "text", "value": "First step" }]
                     },
                     {
-                        "type": "item",
+                        "type": "listItem",
                         "contents": [{ "type": "text", "value": "Second step" }]
                     }
                 ]
@@ -71,7 +71,7 @@ An HTDC Doc is the metadata-plus-AST document described by this specification. H
 }
 ```
 
-> `enum: true` means the heading participates in numbering; the actual numbers are computed at render time
+> `numbered: true` means the heading participates in numbering; the actual numbers are computed at render time
 
 Every document carries a required `schemaVersion` in `MAJOR.MINOR` form; consumers reject unknown majors and accept unknown minors of known majors, ignoring unrecognized fields.
 
@@ -90,7 +90,7 @@ HTDC Schema is a standard for the structure of hypertext documents with metadata
 |-------------|---------------------------|----------------------------------------------------|----------------|
 | Envelope    | Top-level document fields | `schemaVersion`, `meta`, `root`                    | `01-envelope`  |
 | Meta        | Document metadata         | `title`, `subtitle`, `authors`, `date`, `lang`, `keywords`, `filename` | `01-envelope`  |
-| Block node  | Structural content        | `section`, `abstract`, `blockquote`, `figure`, `h1`–`h4`, `p`, `list`, `item`, `table`, `thead`, `tbody`, `tfoot`, `tr`, `th`, `td`, `img`, `br`, `thematicBreak`, `ext` | `02-blocks` |
+| Block node  | Structural content        | `section`, `abstract`, `blockquote`, `figure`, `heading1`–`heading4`, `paragraph`, `list`, `listItem`, `table`, `tableHead`, `tableBody`, `tableFoot`, `tableRow`, `tableHeaderCell`, `tableDataCell`, `image`, `lineBreak`, `thematicBreak`, `extension` | `02-blocks` |
 | Inline node | Content within blocks     | `text`                                             | `03-inlines`   |
 | Mark        | Inline annotation         | `italic`, `bold`, `code`, `link`                   | `04-marks`     |
 

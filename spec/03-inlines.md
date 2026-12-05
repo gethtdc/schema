@@ -16,18 +16,18 @@ Marks (italic, bold, code, link) are specified in `04-marks.md`.
 
 | Parent     | Inline field | Notes                                      |
 |------------|--------------|--------------------------------------------|
-| `h1`–`h4`  | `contents`   | Non-empty; the heading text                |
-| `p`        | `contents`   | May be empty                               |
-| `item`     | `contents`   | Inline text, then at most one nested list  |
+| `heading1`–`heading4`  | `contents`   | Non-empty; the heading text                |
+| `paragraph`        | `contents`   | May be empty                               |
+| `listItem`     | `contents`   | Inline text, then at most one nested list  |
 | `figure`   | `caption`    | Optional caption                           |
 | `table`    | `caption`    | Optional table caption                     |
-| `th`, `td` | `contents`   | May be empty                               |
+| `tableHeaderCell`, `tableDataCell` | `contents`   | May be empty                               |
 
 Inline nodes are rendered in array order. Concatenating their rendered text produces the text of the owning block, with marks applied per text node.
 
-Inline content MUST NOT contain a block node. A `list`, `p`, `img`, heading, or any other block node in an inline position is invalid (`INVALID_INLINE_CONTENT`).
+Inline content MUST NOT contain a block node. A `list`, `paragraph`, `image`, heading, or any other block node in an inline position is invalid (`INVALID_INLINE_CONTENT`).
 
-Whether an inline array may be empty is determined by the owning block. A heading requires non-empty content; a paragraph may be empty; an item requires non-whitespace text. Those rules are defined in `02-blocks.md` and prevail over any general statement in this document.
+Whether an inline array may be empty is determined by the owning block. A heading requires non-empty content; a paragraph may be empty; a `listItem` requires non-whitespace text. Those rules are defined in `02-blocks.md` and prevail over any general statement in this document.
 
 ## 2. Common inline shape
 
@@ -63,22 +63,22 @@ Unknown fields on an inline node MUST be ignored, so that a future minor version
 
 Adjacent text nodes with identical marks SHOULD be merged into a single node. This is a normalization rule, not a validity rule: a document with adjacent mergeable text nodes is still valid.
 
-`value` is plain Unicode text. It is not markup, is not interpreted as HTML, Markdown, or any other syntax, and MUST be rendered literally. A producer that needs a hard line break uses the `br` block node (`02-blocks.md` §8.1) rather than a newline inside `value`.
+`value` is plain Unicode text. It is not markup, is not interpreted as HTML, Markdown, or any other syntax, and MUST be rendered literally. A producer that needs a hard line break uses the `lineBreak` block node (`02-blocks.md` §8.1) rather than a newline inside `value`.
 
 ## 4. Where inline nodes may appear
 
 Inline nodes MAY appear only in the fields listed in §1:
 
-- `h1`, `h2`, `h3`, and `h4` `contents`
-- `p` `contents`
-- `item` `contents`, before the optional nested `list`
+- `heading1`, `heading2`, `heading3`, and `heading4` `contents`
+- `paragraph` `contents`
+- `listItem` `contents`, before the optional nested `list`
 - `figure` `caption`
 - `table` `caption`
-- `th` and `td` `contents`
+- `tableHeaderCell` and `tableDataCell` `contents`
 
-Inline nodes MUST NOT appear at the top level of `root`, inside `section`, `abstract`, `blockquote`, or `figure` `contents`, inside a `thead`, `tbody`, `tfoot`, or `tr`, or as the `contents` of a `list` or `table`. Such a placement is invalid (`INVALID_NODE_POSITION`).
+Inline nodes MUST NOT appear at the top level of `root`, inside `section`, `abstract`, `blockquote`, or `figure` `contents`, inside a `tableHead`, `tableBody`, `tableFoot`, or `tableRow`, or as the `contents` of a `list` or `table`. Such a placement is invalid (`INVALID_NODE_POSITION`).
 
-An `item` is a mixed container: its inline text comes first, and an optional nested `list` comes last. An inline node that appears after the nested list is invalid (`INVALID_ITEM_CONTENT`).
+A `listItem` is a mixed container: its inline text comes first, and an optional nested `list` comes last. An inline node that appears after the nested list is invalid (`INVALID_ITEM_CONTENT`).
 
 ## 5. Reserved inline nodes
 
@@ -100,7 +100,7 @@ The following error codes are produced during inline validation. They are part o
 | `MISSING_TEXT_VALUE`     | A `text` node has no `value`, or `value` is not a string |
 | `INVALID_INLINE_CONTENT` | A block node appears in an inline position             |
 | `INVALID_NODE_POSITION`  | An inline node appears outside a permitted parent      |
-| `INVALID_ITEM_CONTENT`   | An inline node follows a nested list inside an `item`  |
+| `INVALID_ITEM_CONTENT`   | An inline node follows a nested list inside a `listItem`  |
 | `INVALID_MARKS`          | `marks` is not an array of mark objects                |
 
 `INVALID_MARKS` and the mark-specific codes are defined in `04-marks.md`. `INVALID_NODE_POSITION` and `INVALID_ITEM_CONTENT` are shared with `02-blocks.md`.
