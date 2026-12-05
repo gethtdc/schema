@@ -1,18 +1,17 @@
 # Examples
 
-Each file in this directory is a complete HTDC Doc that conforms to **HTDC Schema 1.0**. They are plain JSON and can be read by any JSON parser; they contain no presentation data and no markup for any particular authoring
-tool.
+Each file in this directory is a complete HTDC Doc that conforms to **HTDC Schema 1.0**. They are plain JSON and can be read by any JSON parser; they contain no presentation data and no markup for any particular authoring tool.
 
 | File              | Demonstrates                                                        |
 |-------------------|---------------------------------------------------------------------|
 | `minimal.json`    | The smallest useful document: metadata plus one paragraph           |
 | `article.json`    | A full paper: abstract, sections, headings, figures, blockquote, marks, link, and screen-only content |
 | `lists.json`      | Unordered, ordered, nested, mixed, and hierarchically numbered lists |
+| `tables.json`     | HTML-style tables: caption, row groups, rows, header and data cells, scope, colspan, and rowspan |
 | `marks.json`      | `italic`, `bold`, `code`, `link`, combinations, `br`, and `thematicBreak` |
 | `extensions.json` | Namespaced `ext` nodes and `config.screenOnly`                      |
 
-The examples are illustrative, not normative. The specification in [`../spec`](../spec) is the authority for what each construct means and which
-constraints it must satisfy.
+The examples are illustrative, not normative. The specification in [`../spec`](../spec) is the authority for what each construct means and which constraints it must satisfy.
 
 ## Checking the JSON
 

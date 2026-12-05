@@ -1,0 +1,180 @@
+{
+  "schemaVersion": "1.0",
+  "meta": {
+    "title": "Tables",
+    "lang": "en"
+  },
+  "root": [
+    {
+      "type": "section",
+      "id": "tables",
+      "contents": [
+        {
+          "type": "h1",
+          "contents": [{ "type": "text", "value": "Tables" }]
+        },
+        {
+          "type": "p",
+          "contents": [
+            { "type": "text", "value": "A table follows the HTML structure: " },
+            { "type": "text", "value": "table", "marks": [{ "type": "code" }] },
+            { "type": "text", "value": " contains row groups, row groups contain " },
+            { "type": "text", "value": "tr", "marks": [{ "type": "code" }] },
+            { "type": "text", "value": " nodes, and rows contain " },
+            { "type": "text", "value": "th", "marks": [{ "type": "code" }] },
+            { "type": "text", "value": " and " },
+            { "type": "text", "value": "td", "marks": [{ "type": "code" }] },
+            { "type": "text", "value": " cells." }
+          ]
+        },
+        {
+          "type": "table",
+          "id": "tbl-markers",
+          "caption": [{ "type": "text", "value": "Ordered-list markers" }],
+          "contents": [
+            {
+              "type": "thead",
+              "contents": [
+                {
+                  "type": "tr",
+                  "contents": [
+                    {
+                      "type": "th",
+                      "config": { "scope": "col" },
+                      "contents": [{ "type": "text", "value": "Marker" }]
+                    },
+                    {
+                      "type": "th",
+                      "config": { "scope": "col" },
+                      "contents": [{ "type": "text", "value": "Form" }]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "tbody",
+              "contents": [
+                {
+                  "type": "tr",
+                  "contents": [
+                    { "type": "td", "contents": [{ "type": "text", "value": "decimal" }] },
+                    { "type": "td", "contents": [{ "type": "text", "value": "1." }] }
+                  ]
+                },
+                {
+                  "type": "tr",
+                  "contents": [
+                    { "type": "td", "contents": [{ "type": "text", "value": "lower-alpha" }] },
+                    { "type": "td", "contents": [{ "type": "text", "value": "a." }] }
+                  ]
+                }
+              ]
+            }
+          ],
+          "config": { "label": "Table", "numbered": true }
+        },
+        {
+          "type": "h2",
+          "contents": [{ "type": "text", "value": "Header rows and spans" }]
+        },
+        {
+          "type": "p",
+          "contents": [
+            { "type": "text", "value": "Cells may declare " },
+            { "type": "text", "value": "colspan", "marks": [{ "type": "code" }] },
+            { "type": "text", "value": ", " },
+            { "type": "text", "value": "rowspan", "marks": [{ "type": "code" }] },
+            { "type": "text", "value": ", and a header " },
+            { "type": "text", "value": "scope", "marks": [{ "type": "code" }] },
+            { "type": "text", "value": ", as in HTML." }
+          ]
+        },
+        {
+          "type": "table",
+          "id": "tbl-cell-spans",
+          "caption": [{ "type": "text", "value": "Merged header and row cells" }],
+          "contents": [
+            {
+              "type": "thead",
+              "contents": [
+                {
+                  "type": "tr",
+                  "contents": [
+                    {
+                      "type": "th",
+                      "config": { "scope": "col" },
+                      "contents": [{ "type": "text", "value": "Model" }]
+                    },
+                    {
+                      "type": "th",
+                      "config": { "scope": "colgroup", "colspan": 2 },
+                      "contents": [{ "type": "text", "value": "Dimensions" }]
+                    }
+                  ]
+                },
+                {
+                  "type": "tr",
+                  "contents": [
+                    {
+                      "type": "th",
+                      "config": { "scope": "col" },
+                      "contents": []
+                    },
+                    {
+                      "type": "th",
+                      "config": { "scope": "col" },
+                      "contents": [{ "type": "text", "value": "Width" }]
+                    },
+                    {
+                      "type": "th",
+                      "config": { "scope": "col" },
+                      "contents": [{ "type": "text", "value": "Height" }]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "tbody",
+              "contents": [
+                {
+                  "type": "tr",
+                  "contents": [
+                    {
+                      "type": "th",
+                      "config": { "scope": "row" },
+                      "contents": [{ "type": "text", "value": "Small" }]
+                    },
+                    { "type": "td", "contents": [{ "type": "text", "value": "10 cm" }] },
+                    { "type": "td", "contents": [{ "type": "text", "value": "20 cm" }] }
+                  ]
+                },
+                {
+                  "type": "tr",
+                  "contents": [
+                    {
+                      "type": "th",
+                      "config": { "scope": "row", "rowspan": 2 },
+                      "contents": [{ "type": "text", "value": "Large" }]
+                    },
+                    { "type": "td", "contents": [{ "type": "text", "value": "30 cm" }] },
+                    { "type": "td", "contents": [{ "type": "text", "value": "40 cm" }] }
+                  ]
+                },
+                {
+                  "type": "tr",
+                  "contents": [
+                    { "type": "td", "contents": [{ "type": "text", "value": "50 cm" }] },
+                    { "type": "td", "contents": [{ "type": "text", "value": "60 cm" }] }
+                  ]
+                }
+              ]
+            }
+          ],
+          "config": { "label": "Table", "numbered": true }
+        }
+      ]
+    }
+  ]
+}
