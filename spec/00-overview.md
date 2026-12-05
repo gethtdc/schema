@@ -90,7 +90,7 @@ HTDC Schema is a standard for the structure of hypertext documents with metadata
 |-------------|---------------------------|----------------------------------------------------|----------------|
 | Envelope    | Top-level document fields | `schemaVersion`, `meta`, `root`                    | `01-envelope`  |
 | Meta        | Document metadata         | `title`, `subtitle`, `authors`, `date`, `lang`, `keywords`, `filename` | `01-envelope`  |
-| Block node  | Structural content        | `section`, `abstract`, `blockquote`, `figure`, `h1`–`h4`, `p`, `list`, `item`, `img`, `br`, `thematicBreak`, `ext` | `02-blocks` |
+| Block node  | Structural content        | `section`, `abstract`, `blockquote`, `figure`, `h1`–`h4`, `p`, `list`, `item`, `table`, `thead`, `tbody`, `tfoot`, `tr`, `th`, `td`, `img`, `br`, `thematicBreak`, `ext` | `02-blocks` |
 | Inline node | Content within blocks     | `text`                                             | `03-inlines`   |
 | Mark        | Inline annotation         | `italic`, `bold`, `code`, `link`                   | `04-marks`     |
 

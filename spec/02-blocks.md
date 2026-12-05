@@ -6,11 +6,13 @@
 
 ---
 
-This document specifies the **block nodes** of the HTDC Schema. Block nodes are the structural elements of a document: sections, headings, paragraphs, lists, figures, and images. They occupy the flow of the document and may contain other block nodes or inline content.
+This document specifies the **block nodes** of the HTDC Schema. Block nodes are the structural elements of a document: sections, headings, paragraphs, lists, tables, figures, and images. They occupy the flow of the document and may contain other block nodes or inline content.
 
 Inline text is specified in `03-inlines.md`. Marks (italic, bold, code, and links) are specified in `04-marks.md`.
 
 Version 1.0 defines lists as `list` nodes carrying a required `listType`, with entries represented by `item` nodes. Ordered lists select a marker from the defined inventory; the marker's visual rendering is a consumer concern.
+
+Version 1.0 defines tables with the HTML table structure: a `table` contains row groups, a row group contains rows, and a row contains header or data cells.
 
 ## 1. Common node shape
 
@@ -59,6 +61,9 @@ Block nodes fall into two categories:
 **Restricted nodes** may appear only in a specific position:
 
 - `item` only inside `list.contents`.
+- `thead`, `tbody`, and `tfoot` only inside `table.contents`.
+- `tr` only inside the contents of a row group (`thead`, `tbody`, or `tfoot`).
+- `th` and `td` only inside `tr.contents`.
 - A nested `list` inside an `item` is a flow node, but the `item` itself remains restricted.
 
 A restricted node appearing anywhere else is invalid (`INVALID_NODE_POSITION`).
@@ -310,9 +315,128 @@ Lists may nest: an `item` may contain one nested `list`. Each nested list has it
 
 The schema does not impose a maximum nesting depth. A style profile MAY impose one; producers targeting a profile MUST respect that profile's limit.
 
-## 6. Images
+## 6. Tables
 
-### 6.1 `img`
+Tables follow the HTML table model: a `table` contains row groups, a row group contains rows, and a row contains cells. A cell is either a header cell (`th`) or a data cell (`td`). A table may carry an inline caption and may participate in numbering.
+
+```json
+{
+  "type": "table",
+  "id": "tbl-markers",
+  "caption": [{ "type": "text", "value": "Ordered-list markers" }],
+  "contents": [
+    {
+      "type": "thead",
+      "contents": [
+        {
+          "type": "tr",
+          "contents": [
+            {
+              "type": "th",
+              "config": { "scope": "col" },
+              "contents": [{ "type": "text", "value": "Marker" }]
+            },
+            {
+              "type": "th",
+              "config": { "scope": "col" },
+              "contents": [{ "type": "text", "value": "Form" }]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "tbody",
+      "contents": [
+        {
+          "type": "tr",
+          "contents": [
+            { "type": "td", "contents": [{ "type": "text", "value": "decimal" }] },
+            { "type": "td", "contents": [{ "type": "text", "value": "1." }] }
+          ]
+        },
+        {
+          "type": "tr",
+          "contents": [
+            { "type": "td", "contents": [{ "type": "text", "value": "lower-alpha" }] },
+            { "type": "td", "contents": [{ "type": "text", "value": "a." }] }
+          ]
+        }
+      ]
+    }
+  ],
+  "config": { "label": "Table", "numbered": true }
+}
+```
+
+### 6.1 HTML correspondence
+
+| HTML element or attribute | HTDC Schema |
+|---------------------------|-------------|
+| `<table>`                 | `table` |
+| `<caption>`               | `table.caption` (inline content) |
+| `<thead>`, `<tbody>`, `<tfoot>` | `thead`, `tbody`, `tfoot` |
+| `<tr>`                    | `tr` |
+| `<th>`                    | `th` |
+| `<td>`                    | `td` |
+| `<th scope="…">`          | `config.scope` on `th` |
+| `colspan`, `rowspan`      | `config.colspan`, `config.rowspan` on `th` or `td` |
+
+Column groups (`colgroup` and `col`) are not defined in version 1.0, because they exist mainly to carry presentational column widths; a style profile owns column presentation. Tables therefore describe structure and semantics, not layout.
+
+### 6.2 `table`
+
+| Field              | Required | Notes                                                   |
+|--------------------|----------|---------------------------------------------------------|
+| `contents`         | Yes      | Array of `thead`, `tbody`, and `tfoot` nodes             |
+| `caption`          | No       | Array of inline nodes                                   |
+| `config.label`     | No       | String; default `"Table"`. Used in numbering: "Table 1" |
+| `config.numbered`  | No       | Boolean; default `true`                                 |
+| `config.screenOnly` | No      | Boolean; see §1                                         |
+
+`table.contents` MUST contain at least one `tbody` node. It MAY contain at most one `thead` and at most one `tfoot`; when present, `thead` MUST be the first row group and `tfoot` MUST be the last. A row group with an empty `contents` array makes the table invalid (`INVALID_TABLE_STRUCTURE`).
+
+`table.caption` is inline content. It is rendered as the table's caption, not as a heading, and does not participate in the heading hierarchy.
+
+As with figures, `config.label` supplies the word used in numbering ("Table 1") and `config.numbered` controls whether the table takes part in numbering. The number is assigned at render time and is never stored in the AST.
+
+### 6.3 `thead`, `tbody`, `tfoot`
+
+| Field      | Required | Notes                                |
+|------------|----------|--------------------------------------|
+| `contents` | Yes      | Array of `tr` nodes, non-empty       |
+
+`thead` holds header rows, `tbody` holds body rows, and `tfoot` holds footer rows. The distinction is semantic: a style profile decides how each group is presented and whether it repeats across pages. Row groups are restricted to `table.contents`.
+
+### 6.4 `tr`
+
+| Field      | Required | Notes                                |
+|------------|----------|--------------------------------------|
+| `contents` | Yes      | Array of `th` or `td` nodes, non-empty |
+
+A row MAY mix header and data cells. A header cell in a body row identifies the row, so a table with headers in its first column does not need a separate `thead`.
+
+### 6.5 `th` and `td`
+
+| Field               | Required | Notes                                                        |
+|---------------------|----------|--------------------------------------------------------------|
+| `contents`          | Yes      | Array of inline nodes; may be empty                          |
+| `config.scope`      | No       | `th` only: `"row"`, `"col"`, `"rowgroup"`, or `"colgroup"`   |
+| `config.colspan`    | No       | Integer ≥ 1; default `1`                                     |
+| `config.rowspan`    | No       | Integer ≥ 1; default `1`                                     |
+| `config.screenOnly` | No       | Boolean; see §1                                              |
+
+`th` is a header cell and `td` is a data cell. The distinction is semantic, not visual; a style profile chooses whether header cells are bold, shaded, or otherwise distinguished.
+
+`config.scope` is meaningful only on `th`, and declares whether the header applies to its row, its column, its row group, or its column group. A `config.scope` value outside the four defined values, or a `config.scope` on a `td`, is invalid (`INVALID_CONFIG`).
+
+`config.colspan` and `config.rowspan` follow HTML semantics: they state how many columns or rows the cell occupies. Both default to `1`; any other non-integer or a value below `1` is invalid (`INVALID_CELL_SPAN`). The schema does not require a rectangular grid; a table whose rows do not describe a consistent grid is still structurally valid, and a validator MAY report it as a warning.
+
+`th` and `td` contain inline nodes only in version 1.0. A future revision may allow flow content inside cells; until then, a producer that needs multiple paragraphs in a cell MUST use a single inline run or restructure the document.
+
+## 7. Images
+
+### 7.1 `img`
 
 An image interspersed in the flow.
 
@@ -336,13 +460,13 @@ An image interspersed in the flow.
 
 An `img` is a flow node and MAY appear anywhere a block is legal. To give an image a caption or a figure number, wrap it in a `figure` (§2.4).
 
-### 6.2 Images inside figures
+### 7.2 Images inside figures
 
 When an `img` is the content of a `figure`, the figure owns the caption and number. The image node itself remains caption-free and only carries `src`, `alt`, and its config.
 
-## 7. Line breaks and thematic breaks
+## 8. Line breaks and thematic breaks
 
-### 7.1 `br`
+### 8.1 `br`
 
 An explicit line break in the flow.
 
@@ -352,7 +476,7 @@ An explicit line break in the flow.
 
 A `br` with `config.count: 2` represents two consecutive line breaks. Producers SHOULD use paragraph boundaries instead of runs of `br` nodes to express separation between prose blocks; `br` is for breaks that are part of the content.
 
-### 7.2 `thematicBreak`
+### 8.2 `thematicBreak`
 
 A thematic break between blocks.
 
@@ -362,7 +486,7 @@ A thematic break between blocks.
 
 `thematicBreak` has no content and no config fields in version 1.0. Its visual form is chosen by the style profile.
 
-## 8. Extensions
+## 9. Extensions
 
 The namespaced extension node defined in `06-extensions.md` is a flow node and MAY appear anywhere a block is legal:
 
@@ -372,7 +496,7 @@ The namespaced extension node defined in `06-extensions.md` is a flow node and M
 
 Consumers that do not recognize an extension MUST ignore it and MUST NOT fail validation because of it. A malformed `ext` node is invalid (`INVALID_EXT`).
 
-## 9. Validation and error codes
+## 10. Validation and error codes
 
 The following error codes are produced during block validation. They are part of the public API of this specification and MUST NOT change without a major version bump. Each error carries a JSON Pointer in `path` identifying the offending location.
 
@@ -386,16 +510,19 @@ The following error codes are produced during block validation. They are part of
 | `INVALID_LIST_MARKER`    | `config.marker` is unknown or used on a non-ordered list    |
 | `INVALID_LIST_START`     | `config.start` is not an integer ≥ 0                        |
 | `INVALID_ITEM_CONTENT`   | An `item` contains disallowed block content                 |
+| `INVALID_TABLE_STRUCTURE` | A table, row group, or row has an invalid shape or order   |
+| `INVALID_CELL_SPAN`      | `config.colspan` or `config.rowspan` is not an integer ≥ 1  |
 | `INVALID_IMAGE_SRC`      | An `img` has a missing or empty `src`                       |
 | `INVALID_IMAGE_WIDTH`    | `config.width` is not a number in `(0, 1]`                  |
 | `INVALID_CONFIG`         | A known config field has the wrong type or value            |
 | `INVALID_EXT`            | An `ext` node is missing or malforms its required fields    |
 
-## 10. What this document does not specify
+## 11. What this document does not specify
 
 - Inline content and marks inside block nodes → `03-inlines.md`, `04-marks.md`
 - The resolution of references and numbering → `05-references.md`
 - Extension details → `06-extensions.md`
 - Visual rules: fonts, spacing, page geometry, page breaks, and marker glyphs for unordered lists → style profiles
+- Block content inside table cells (version 1.0 cells are inline-only) → future revisions
 - Normalization rules → `08-normalization.md`
 - Conformance fixtures and the full error code registry → `09-conformance.md`

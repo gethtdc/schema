@@ -34,8 +34,7 @@ A text node without marks MUST omit `marks` rather than emit an empty array. An 
 
 ## 2. Defined marks
 
-Version 1.0 defines exactly four marks: `italic`, `bold`, `code`, and
-`link`.
+Version 1.0 defines exactly four marks: `italic`, `bold`, `code`, and `link`.
 
 ### 2.1 `italic`
 

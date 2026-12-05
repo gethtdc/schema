@@ -20,6 +20,8 @@ Marks (italic, bold, code, link) are specified in `04-marks.md`.
 | `p`        | `contents`   | May be empty                               |
 | `item`     | `contents`   | Inline text, then at most one nested list  |
 | `figure`   | `caption`    | Optional caption                           |
+| `table`    | `caption`    | Optional table caption                     |
+| `th`, `td` | `contents`   | May be empty                               |
 
 Inline nodes are rendered in array order. Concatenating their rendered text produces the text of the owning block, with marks applied per text node.
 
@@ -57,12 +59,11 @@ Unknown fields on an inline node MUST be ignored, so that a future minor version
 | `value` | `string` | **Yes**  | The text run, verbatim                 |
 | `marks` | `array`  | No       | Marks applied to the whole text run    |
 
-`value` MUST be a string. It MAY be empty, but an empty text node contributes nothing and SHOULD be removed during normalization
-(`08-normalization.md`).
+`value` MUST be a string. It MAY be empty, but an empty text node contributes nothing and SHOULD be removed during normalization (`08-normalization.md`).
 
 Adjacent text nodes with identical marks SHOULD be merged into a single node. This is a normalization rule, not a validity rule: a document with adjacent mergeable text nodes is still valid.
 
-`value` is plain Unicode text. It is not markup, is not interpreted as HTML, Markdown, or any other syntax, and MUST be rendered literally. A producer that needs a hard line break uses the `br` block node (`02-blocks.md` §7.1) rather than a newline inside `value`.
+`value` is plain Unicode text. It is not markup, is not interpreted as HTML, Markdown, or any other syntax, and MUST be rendered literally. A producer that needs a hard line break uses the `br` block node (`02-blocks.md` §8.1) rather than a newline inside `value`.
 
 ## 4. Where inline nodes may appear
 
@@ -72,8 +73,10 @@ Inline nodes MAY appear only in the fields listed in §1:
 - `p` `contents`
 - `item` `contents`, before the optional nested `list`
 - `figure` `caption`
+- `table` `caption`
+- `th` and `td` `contents`
 
-Inline nodes MUST NOT appear at the top level of `root`, inside `section`, `abstract`, `blockquote`, or `figure` `contents`, or as the `contents` of a `list`. Such a placement is invalid (`INVALID_NODE_POSITION`).
+Inline nodes MUST NOT appear at the top level of `root`, inside `section`, `abstract`, `blockquote`, or `figure` `contents`, inside a `thead`, `tbody`, `tfoot`, or `tr`, or as the `contents` of a `list` or `table`. Such a placement is invalid (`INVALID_NODE_POSITION`).
 
 An `item` is a mixed container: its inline text comes first, and an optional nested `list` comes last. An inline node that appears after the nested list is invalid (`INVALID_ITEM_CONTENT`).
 
