@@ -1,7 +1,7 @@
 # HTDC Schema Overview
 
 **Status**: Draft
-**Version**: 0.1
+**Version**: 1.0
 **Normative:** Yes
 
 ---
@@ -14,31 +14,15 @@ HTDC Schema is the contract between document *producers* (markup parsers, editor
 
 ### 1.1 What HTDC is
 
-HTDC (_HyperText Document Composition_) is an ecosystem of specifications and tools. HTDC Schema is its contract; HTDC Lang is a producer; the HTDC renderers are consumers. No component is privileged: the schema is the product, and every other component depends on it and on nothing else in the ecosystem.
+HTDC (_HyperText Document Composition_) is an ecosystem of specifications and tools. HTDC Schema is its contract: a producer emits a document that conforms to this specification, and a consumer—a renderer, validator, converter, or analyzer—interprets it. No component is privileged: the schema is the product, and every other component depends on it and on nothing else in the ecosystem.
 
-The ecosystem is based on HTDC Schema —the HTDC Doc (metadata + AST) specification— and HTDC Lang — the HTDC markup language. The user writes a simple markup with commands and processing it through the HTDC ecosystem creates a consistent hypertext document from it:
-
-```htdc
-/filename my_paper
-
-/title My Paper
-/subtitle Made with HTDC
-
-/img ./logo.png { width: 0.25 }
-
-/h1 Why HTDC?
-/h2 The acronym
-
-*HyperText Document Composition*. With it I can create consistent hypertext documents for different platforms.
-```
-
-Every `/command` binds contents, config and values to a HTDC Doc node. A producer would parse HTDC Lang, emit an HTDC Doc instance, and a consumer would render it as a PDF/HTML document.
+An HTDC Doc is the metadata-plus-AST document described by this specification. How a document is authored—a markup language, an editor, a CMS export, or a programmatic builder—is outside the schema and belongs to the producer. The schema defines only the representation that producers and consumers agree on.
 
 ### 1.2 Quickstart
 
 ```json
 {
-    "schemaVersion": "0.1",
+    "schemaVersion": "1.0",
     "meta": {
         "filename": "my_paper",
         "title": "My Paper",
@@ -66,6 +50,21 @@ Every `/command` binds contents, config and values to a HTDC Doc node. A produce
                     { "type": "text", "value": "This is the first paragraph of Chapter 1." },
                     { "type": "text", "value": "This part of the paragraph is in italics.", "marks": [{ "type": "italic" }] }
                 ]
+            },
+            {
+                "type": "list",
+                "listType": "ol",
+                "config": { "marker": "decimal" },
+                "contents": [
+                    {
+                        "type": "item",
+                        "contents": [{ "type": "text", "value": "First step" }]
+                    },
+                    {
+                        "type": "item",
+                        "contents": [{ "type": "text", "value": "Second step" }]
+                    }
+                ]
             }
         ]
     }]
@@ -87,14 +86,13 @@ Every document carries a required `schemaVersion` in `MAJOR.MINOR` form; consume
 
 HTDC Schema is a standard for the structure of hypertext documents with metadata, inspired by HTML's element model and by the structure of academic papers. This specification defines the following categories:
 
-| Category    | What it is                | Examples                           | Specified in   |
-|-------------|---------------------------|------------------------------------|----------------|
-| Envelope    | Top-level document fields | `schemaVersion`, `meta`, `root`    | `01-envelope`  |
-| Meta        | Document metadata         | `title`, `authors`, `date`, `lang` | `01-envelope`  |
-| Block node  | Structural content        | `section`, `h1`, `p`, `img`        | `02-blocks`    |
-| Inline node | Content within blocks     | `text`, `ref`, `footnoteRef`       | `03-inlines`   |
-| Mark        | Inline annotation         | `italic`, `bold`, `link`, `code`   | `04-marks`     |
-
+| Category    | What it is                | Elements                                           | Specified in   |
+|-------------|---------------------------|----------------------------------------------------|----------------|
+| Envelope    | Top-level document fields | `schemaVersion`, `meta`, `root`                    | `01-envelope`  |
+| Meta        | Document metadata         | `title`, `subtitle`, `authors`, `date`, `lang`, `keywords`, `filename` | `01-envelope`  |
+| Block node  | Structural content        | `section`, `abstract`, `blockquote`, `figure`, `h1`–`h4`, `p`, `list`, `item`, `img`, `br`, `thematicBreak`, `ext` | `02-blocks` |
+| Inline node | Content within blocks     | `text`                                             | `03-inlines`   |
+| Mark        | Inline annotation         | `italic`, `bold`, `code`, `link`                   | `04-marks`     |
 
 ## 3. Terminology
 

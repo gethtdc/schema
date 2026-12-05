@@ -1,7 +1,7 @@
 # 01 Envelope
 
 **Status:** Draft
-**Version:** 0.1
+**Version:** 1.0
 **Normative:** Yes
 
 ---
@@ -16,7 +16,7 @@ An HTDC Doc is a JSON object with exactly three top-level fields:
 
 ```json
 {
-  "schemaVersion": "0.1",
+  "schemaVersion": "1.0",
   "meta": { "title": "…" },
   "root": []
 }
@@ -36,7 +36,7 @@ Unknown fields inside `meta` and inside individual nodes follow the same rule; t
 
 ## 2. `schemaVersion`
 
-`schemaVersion` identifies the version of this specification the document was produced against. It is REQUIRED, is a string, and has the form `MAJOR.MINOR` — two non-negative integers separated by a single period, with no leading zeros and no patch component. Examples: `"0.1"`, `"1.0"`, `"2.14"`.
+`schemaVersion` identifies the version of this specification the document was produced against. It is REQUIRED, is a string, and has the form `MAJOR.MINOR` — two non-negative integers separated by a single period, with no leading zeros and no patch component. Examples: `"1.0"`, `"1.1"`, `"2.14"`.
 
 Consumers MUST handle versions as follows:
 
@@ -90,7 +90,7 @@ The semantic of `date` is the document's publication or issue date, not the date
 
 `authors` is OPTIONAL and, when present, MUST be an array of strings. Each string is one author's display name.
 
-In version 0.1, authors are strings only. A future major version MAY allow objects (for affiliations, emails, ORCID identifiers, and so on). Producers that need structured author data before then SHOULD encode it in the name string or wait for the major version that adds it; they MUST NOT invent an ad-hoc object shape inside the array, because consumers will not understand it and validators will reject it.
+In version 1.0, authors are strings only. A future major version MAY allow objects (for affiliations, emails, ORCID identifiers, and so on). Producers that need structured author data before then SHOULD encode it in the name string or wait for the major version that adds it; they MUST NOT invent an ad-hoc object shape inside the array, because consumers will not understand it and validators will reject it.
 
 ### 3.4 `lang`
 
@@ -124,7 +124,7 @@ The smallest valid HTDC Doc is:
 
 ```json
 {
-  "schemaVersion": "0.1",
+  "schemaVersion": "1.0",
   "meta": { "title": "Untitled" },
   "root": []
 }
@@ -136,7 +136,7 @@ A more representative minimal document:
 
 ```json
 {
-  "schemaVersion": "0.1",
+  "schemaVersion": "1.0",
   "meta": {
     "title": "A Short Note",
     "lang": "en"

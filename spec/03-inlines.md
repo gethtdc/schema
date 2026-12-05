@@ -1,0 +1,111 @@
+# 03 Inline Nodes
+
+**Status:** Draft
+**Version:** 1.0
+**Normative:** Yes
+
+---
+
+This document specifies the **inline nodes** of the HTDC Schema. Inline nodes carry the text of a block and occur only inside blocks that accept inline content. They do not occupy the document flow and cannot contain block nodes.
+
+Marks (italic, bold, code, link) are specified in `04-marks.md`.
+
+## 1. Inline content model
+
+**Inline content** is an ordered array of inline nodes. The blocks that accept inline content are:
+
+| Parent     | Inline field | Notes                                      |
+|------------|--------------|--------------------------------------------|
+| `h1`–`h4`  | `contents`   | Non-empty; the heading text                |
+| `p`        | `contents`   | May be empty                               |
+| `item`     | `contents`   | Inline text, then at most one nested list  |
+| `figure`   | `caption`    | Optional caption                           |
+
+Inline nodes are rendered in array order. Concatenating their rendered text produces the text of the owning block, with marks applied per text node.
+
+Inline content MUST NOT contain a block node. A `list`, `p`, `img`, heading, or any other block node in an inline position is invalid (`INVALID_INLINE_CONTENT`).
+
+Whether an inline array may be empty is determined by the owning block. A heading requires non-empty content; a paragraph may be empty; an item requires non-whitespace text. Those rules are defined in `02-blocks.md` and prevail over any general statement in this document.
+
+## 2. Common inline shape
+
+Every inline node is a JSON object with the following fields:
+
+| Field   | Type     | Required | Purpose                          |
+|---------|----------|----------|----------------------------------|
+| `type`  | `string` | **Yes**  | Discriminator; identifies the node |
+| `marks` | `array`  | No       | Marks applied to the node        |
+
+`marks` is a flat array of mark objects, specified in `04-marks.md`. When a node carries no marks, `marks` MUST be omitted rather than emitted as an empty array. An empty `marks` array is valid but SHOULD be normalized away.
+
+Unknown fields on an inline node MUST be ignored, so that a future minor version can add an optional field without invalidating existing documents.
+
+## 3. `text`
+
+`text` is the only inline node defined in version 1.0. It carries a run of document text.
+
+```json
+{
+  "type": "text",
+  "value": "This part is italic. ",
+  "marks": [{ "type": "italic" }]
+}
+```
+
+| Field   | Type     | Required | Notes                                  |
+|---------|----------|----------|----------------------------------------|
+| `value` | `string` | **Yes**  | The text run, verbatim                 |
+| `marks` | `array`  | No       | Marks applied to the whole text run    |
+
+`value` MUST be a string. It MAY be empty, but an empty text node contributes nothing and SHOULD be removed during normalization
+(`08-normalization.md`).
+
+Adjacent text nodes with identical marks SHOULD be merged into a single node. This is a normalization rule, not a validity rule: a document with adjacent mergeable text nodes is still valid.
+
+`value` is plain Unicode text. It is not markup, is not interpreted as HTML, Markdown, or any other syntax, and MUST be rendered literally. A producer that needs a hard line break uses the `br` block node (`02-blocks.md` §7.1) rather than a newline inside `value`.
+
+## 4. Where inline nodes may appear
+
+Inline nodes MAY appear only in the fields listed in §1:
+
+- `h1`, `h2`, `h3`, and `h4` `contents`
+- `p` `contents`
+- `item` `contents`, before the optional nested `list`
+- `figure` `caption`
+
+Inline nodes MUST NOT appear at the top level of `root`, inside `section`, `abstract`, `blockquote`, or `figure` `contents`, or as the `contents` of a `list`. Such a placement is invalid (`INVALID_NODE_POSITION`).
+
+An `item` is a mixed container: its inline text comes first, and an optional nested `list` comes last. An inline node that appears after the nested list is invalid (`INVALID_ITEM_CONTENT`).
+
+## 5. Reserved inline nodes
+
+The following inline node types are reserved for future revisions and are **not** defined in version 1.0:
+
+- `ref` — a cross-reference resolved to text at render time.
+- `footnoteRef` — a footnote marker.
+- `citation` — a citation resolved at render time.
+
+Emitting any of these as a core node in version 1.0 is invalid (`UNKNOWN_INLINE_TYPE`). A producer that needs one before a future version defines it may use a namespaced extension (`06-extensions.md`); a profile that does not support the extension is free to ignore it.
+
+## 6. Validation and error codes
+
+The following error codes are produced during inline validation. They are part of the public API of this specification and MUST NOT change without a major version bump. Each error carries a JSON Pointer in `path` identifying the offending location.
+
+| Code                     | Condition                                              |
+|--------------------------|--------------------------------------------------------|
+| `UNKNOWN_INLINE_TYPE`    | An inline node's `type` is not defined by this version  |
+| `MISSING_TEXT_VALUE`     | A `text` node has no `value`, or `value` is not a string |
+| `INVALID_INLINE_CONTENT` | A block node appears in an inline position             |
+| `INVALID_NODE_POSITION`  | An inline node appears outside a permitted parent      |
+| `INVALID_ITEM_CONTENT`   | An inline node follows a nested list inside an `item`  |
+| `INVALID_MARKS`          | `marks` is not an array of mark objects                |
+
+`INVALID_MARKS` and the mark-specific codes are defined in `04-marks.md`. `INVALID_NODE_POSITION` and `INVALID_ITEM_CONTENT` are shared with `02-blocks.md`.
+
+## 7. What this document does not specify
+
+- Block node types and their contents → `02-blocks.md`
+- Mark types and their behavior → `04-marks.md`
+- Reference resolution and numbering → `05-references.md`
+- Normalization of text and marks → `08-normalization.md`
+- Conformance fixtures and the full error code registry → `09-conformance.md`

@@ -1,14 +1,16 @@
 # 02 Block Nodes
 
 **Status:** Draft
-**Version:** 0.1
+**Version:** 1.0
 **Normative:** Yes
 
 ---
 
-This document specifies the **block nodes** of the HTDC Schema. Block nodes are the structural elements of a document: sections, headings, paragraphs, lists, tables, figures, and so on. They occupy the flow of the document and may contain other block nodes or inline content.
+This document specifies the **block nodes** of the HTDC Schema. Block nodes are the structural elements of a document: sections, headings, paragraphs, lists, figures, and images. They occupy the flow of the document and may contain other block nodes or inline content.
 
-Inline nodes (text, references, footnote markers) are specified in `03-inlines.md`. Marks (bold, italic, links) are specified in `04-marks.md`.
+Inline text is specified in `03-inlines.md`. Marks (italic, bold, code, and links) are specified in `04-marks.md`.
+
+Version 1.0 defines lists as `list` nodes carrying a required `listType`, with entries represented by `item` nodes. Ordered lists select a marker from the defined inventory; the marker's visual rendering is a consumer concern.
 
 ## 1. Common node shape
 
@@ -24,7 +26,7 @@ Depending on its type, a block node may also carry:
 | Field      | Type     | Purpose                                                      |
 |------------|----------|--------------------------------------------------------------|
 | `contents` | `array`  | Child nodes (block nodes or inline nodes, depending on type) |
-| `value`    | `string` | Verbatim string content (e.g. code)                          |
+| `value`    | `string` | Verbatim string content                                      |
 | `src`      | `string` | Resource reference (e.g. image path)                         |
 | `alt`      | `string` | Alternative text for a resource                              |
 | `caption`  | `array`  | Inline nodes for a caption                                   |
@@ -32,52 +34,48 @@ Depending on its type, a block node may also carry:
 
 The rule for where fields go:
 
-- **Content fields** (`contents`, `value`, `src`, `alt`, `caption`) carry
-  the actual payload of the node. They are always top-level.
-- **Structural fields** (`type`, `id`) describe identity. They are always
-  top-level.
-- **Config fields** (`config.*`) carry author intent and per-node options.
-  They are always optional and always have documented defaults.
+- **Content fields** (`contents`, `value`, `src`, `alt`, `caption`) carry the actual payload of the node. They are always top-level.
+- **Structural fields** (`type`, `id`) describe identity. They are always top-level.
+- **Config fields** (`config.*`) carry author intent and per-node options. They are always optional and always have documented defaults.
 
-A node that carries no content (e.g. `thematicBreak`) has only `type` and
-an optional `id`. A node that carries no options omits `config` entirely;
-an empty `config` object is valid but SHOULD be omitted.
+A node that carries no content (e.g. `thematicBreak`) has only `type` and an optional `id`. A node that carries no options omits `config` entirely; an empty `config` object is valid but SHOULD be omitted.
+
+Every block node MAY carry the following generic config field:
+
+| Field               | Type      | Default | Purpose                                                        |
+|---------------------|-----------|---------|----------------------------------------------------------------|
+| `config.screenOnly` | `boolean` | `false` | Present on screen but excluded from print by the style profile |
+
+`config.screenOnly` is author intent, not a styling instruction. It states that the node belongs to a screen-only layer of the document; how that layer is rendered is a style-profile concern. A node with `screenOnly: true` is still part of the document AST and MUST NOT be dropped during normalization.
+
+Unknown fields inside `config` MUST be ignored rather than rejected. This allows producers to carry directive options that a given consumer does not understand.
 
 ### 1.1 Flow nodes and restricted nodes
 
 Block nodes fall into two categories:
 
-**Flow nodes** may appear anywhere a block is legal: in `root`, in
-`section.contents`, in `blockquote.contents`, in `listItem.contents`, in
-`figure.contents`, and in `abstract.contents`. These are the nodes a
-document is made of.
+**Flow nodes** may appear anywhere a block is legal: in `root`, in `section.contents`, in `blockquote.contents`, in `figure.contents`, and in `abstract.contents`. These are the nodes a document is made of.
 
 **Restricted nodes** may appear only in a specific position:
-`listItem` only inside `list.contents`; `tableRow` only inside
-`table.head`, `table.body`, or `table.foot`; `tableCell` only inside
-`tableRow.contents`. A restricted node appearing anywhere else is invalid
-(`INVALID_NODE_POSITION`).
+
+- `item` only inside `list.contents`.
+- A nested `list` inside an `item` is a flow node, but the `item` itself remains restricted.
+
+A restricted node appearing anywhere else is invalid (`INVALID_NODE_POSITION`).
 
 ### 1.2 Node IDs
 
-Any block node MAY carry an `id`. IDs MUST be unique within a document.
-IDs MUST match `[A-Za-z][A-Za-z0-9_-]*`. IDs are the targets of `ref`
-nodes (see `05-references.md`).
+Any block node MAY carry an `id`. IDs MUST be unique within a document. IDs MUST match `[A-Za-z][A-Za-z0-9_-]*`. IDs are the targets of `ref` nodes (see `05-references.md`).
 
-An `id` is structural, not presentational. It is never rendered as text or
-as an anchor unless a style profile explicitly requests it.
+An `id` is structural, not presentational. It is never rendered as text or as an anchor unless a style profile explicitly requests it.
 
 ## 2. Container nodes
 
-Container nodes hold other block nodes in their `contents`. Their
-`contents` array MUST contain at least one block node; an empty container
-is invalid (`EMPTY_CONTAINER`).
+Container nodes hold other block nodes in their `contents`. Their `contents` array MUST contain at least one block node; an empty container is invalid (`EMPTY_CONTAINER`).
 
 ### 2.1 `section`
 
-A grouping of blocks. Sections are what renderers use for page-level
-decisions (starting a new page, running headers, numbering scopes) and
-what `ref` nodes target when referring to "the section on X."
+A grouping of blocks. Sections are what renderers use for page-level decisions (starting a new page, running headers, numbering scopes) and what `ref` nodes target when referring to "the section on X."
 
 ```json
 {
@@ -94,7 +92,7 @@ what `ref` nodes target when referring to "the section on X."
 |------------|----------|--------------------------------------|
 | `contents` | Yes      | Array of flow block nodes, non-empty |
 
-`section` has no config fields in version 0.1. A section's heading is simply its first child if that child is a heading; renderers MAY use that heading for numbering and page-break decisions, but the schema does not require it. A section without a leading heading is valid.
+`section` has no config fields in version 1.0. A section's heading is simply its first child if that child is a heading; renderers MAY use that heading for numbering and page-break decisions, but the schema does not require it. A section without a leading heading is valid.
 
 Sections may nest. Nesting depth is not limited by this specification, but producers SHOULD NOT nest sections more than six levels deep.
 
@@ -115,7 +113,7 @@ A document abstract. Renderers typically place it at the top of the first page, 
 |------------|----------|--------------------------------------|
 | `contents` | Yes      | Array of flow block nodes, non-empty |
 
-`abstract` has no `config` fields in version 0.1. An abstract MAY appear anywhere in the flow, but producers SHOULD place it immediately after the document's opening section. A document MAY contain more than one abstract (e.g. a bilingual paper), but renderers are not required to treat them differently.
+`abstract` has no `config` fields in version 1.0. An abstract MAY appear anywhere in the flow, but producers SHOULD place it immediately after the document's opening section. A document MAY contain more than one abstract (e.g. a bilingual paper), but renderers are not required to treat them differently.
 
 ### 2.3 `blockquote`
 
@@ -125,7 +123,7 @@ A quotation from another source.
 {
   "type": "blockquote",
   "contents": [
-    { "type": "paragraph", "contents": [{ "type": "text", "value": "…" }] }
+    { "type": "p", "contents": [{ "type": "text", "value": "…" }] }
   ],
   "config": { "attribution": "Ada Lovelace" }
 }
@@ -136,11 +134,11 @@ A quotation from another source.
 | `contents`           | Yes      | Array of flow block nodes, non-empty |
 | `config.attribution` | No       | String; the source of the quotation  |
 
-`config.attribution` is a plain string, not inline content. Producers that need formatting or links in an attribution SHOULD use a following `paragraph` node instead. A blockquote without an attribution is valid.
+`config.attribution` is a plain string, not inline content. Producers that need formatting or links in an attribution SHOULD use a following `p` node instead. A blockquote without an attribution is valid.
 
 ### 2.4 `figure`
 
-A figure: a block of content (typically a single `img`, but possibly a table, a code listing, or several of these) with a caption and an optional number.
+A figure: a block of content (typically a single `img`, but possibly several blocks) with a caption and an optional number.
 
 ```json
 {
@@ -161,52 +159,243 @@ A figure: a block of content (typically a single `img`, but possibly a table, a 
 | `config.label`    | No       | String; default `"Figure"`. Used in numbering: "Figure 1" |
 | `config.numbered` | No       | Boolean; default `true`                                   |
 
-`caption` is inline content, so captions may contain bold, links, and
-references. A figure without a caption is valid but SHOULD be avoided;
-an uncaptioned figure cannot be referenced by number.
+`caption` is inline content, so captions may contain bold, links, and references. A figure without a caption is valid but SHOULD be avoided; an uncaptioned figure cannot be referenced by number.
 
-When `config.numbered` is true, the renderer assigns the figure a number
-in document order, scoped to the enclosing section if the style profile
-requests section-scoped numbering. The number is not stored in the AST.
+When `config.numbered` is true, the renderer assigns the figure a number in document order, scoped to the enclosing section if the style profile requests section-scoped numbering. The number is not stored in the AST.
 
-### 2.5 `list`
+## 3. Headings
 
-An ordered or unordered list.
+Headings are the structural markers that introduce sections of the body. HTDC Schema defines four heading levels, `h1` (highest) through `h4` (lowest). The document title and subtitle are metadata (`meta.title`, `meta.subtitle`), not heading nodes, and do not participate in this hierarchy.
 
 ```json
 {
-  "type": "list",
-  "config": { "ordered": true, "start": 1, "style": "decimal" },
+  "type": "h2",
+  "id": "the-acronym",
+  "contents": [{ "type": "text", "value": "The acronym" }],
+  "config": { "enum": true }
+}
+```
+
+| Field            | Required | Notes                                      |
+|------------------|----------|--------------------------------------------|
+| `contents`       | Yes      | Array of inline nodes, non-empty           |
+| `config.enum`    | No       | Boolean; whether the heading is numbered   |
+| `config.screenOnly` | No    | Boolean; see §1                            |
+
+`h1`, `h2`, `h3`, and `h4` are the only heading types. `h5`, `h6`, and other heading-like types are not defined in version 1.0 and are invalid (`UNKNOWN_NODE_TYPE`).
+
+### 3.1 Numbering
+
+`config.enum` expresses author intent: when true, the heading participates in automatic numbering. The actual number (for example, `2.1`) is computed at render time from the heading hierarchy and the style profile; it is never stored in the AST.
+
+The default is `true` for `h1`, `h2`, and `h3`, and `false` for `h4`, so a producer can omit `config` entirely for the common case. A style profile MAY ignore numbering or replace it with its own presentation.
+
+Numbering is not text content. Producers MUST NOT store rendered heading numbers in `contents`.
+
+### 3.2 Page-break behavior
+
+The schema does not define page breaks. A style profile may require, for example, that a level 1 heading begin on a new page. Such rules belong to the style profile, not to the document model.
+
+## 4. Paragraphs
+
+`p` is a block of continuous text that develops a single idea or topic.
+
+```json
+{
+  "type": "p",
   "contents": [
-    { "type": "listItem", "contents": [
-      { "type": "p", "contents": [{ "type": "text", "value": "First" }] }
-    ]},
-    { "type": "listItem", "contents": [
-      { "type": "p", "contents": [{ "type": "text", "value": "Second" }] }
-    ]}
+    { "type": "text", "value": "This is a paragraph. " },
+    { "type": "text", "value": "This part is italic.", "marks": [{ "type": "italic" }] }
   ]
 }
 ```
 
+| Field      | Required | Notes                                      |
+|------------|----------|--------------------------------------------|
+| `contents` | Yes      | Array of inline nodes                      |
+
+A paragraph whose `contents` array is empty is valid but SHOULD be omitted, because it contributes no content. Producers MUST NOT use empty paragraphs to create vertical space; spacing is a style-profile concern.
+
+## 5. Lists
+
+A list is an ordered, unordered, or definition list. A `list` node carries a `listType`, and its entries are `item` nodes.
+
+```json
+{
+  "type": "list",
+  "listType": "ol",
+  "config": { "marker": "lower-alpha-parenthesis", "start": 1 },
+  "contents": [
+    {
+      "type": "item",
+      "contents": [
+        { "type": "text", "value": "Case one" },
+        {
+          "type": "list",
+          "listType": "ul",
+          "contents": [
+            { "type": "item", "contents": [{ "type": "text", "value": "Detail" }] }
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
+
+### 5.1 `list`
+
 | Field            | Required | Notes                                                     |
 |------------------|----------|-----------------------------------------------------------|
-| `contents`       | Yes      | Array of `listItem` nodes, non-empty                      |
-| `config.ordered` | No       | Boolean; default `false` (unordered)                      |
-| `config.start`   | No       | Integer ≥ 0; default `1`; ignored when ordered is `false` |
-| `config.style`   | No       | String; list marker style (see below)                     |
+| `contents`       | Yes      | Array of `item` nodes, non-empty                          |
+| `listType`       | Yes      | `"ul"`, `"ol"`, or `"dl"`                                 |
+| `config.start`   | No       | Integer ≥ 0; default `1`; only meaningful for `ol`        |
+| `config.marker`  | No       | Ordered marker; default `"decimal"`; see §5.3             |
+| `config.screenOnly` | No    | Boolean; see §1                                           |
 
-Valid values for `config.style`:
+`listType` is REQUIRED. A list without `listType`, or with a value outside the three defined values, is invalid (`INVALID_LIST_TYPE`).
 
-- For unordered lists: `"disc"` (default), `"circle"`, `"square"`.
-- For ordered lists: `"decimal"` (default), `"lower-alpha"`,
-`"upper-alpha"`, `"lower-roman"`, `"upper-roman"`.
+- `"ul"` — unordered list. Items are introduced by bullets supplied by the style profile.
+- `"ol"` — ordered list. Items are introduced by the marker selected by `config.marker`, or by the style profile when `config.marker` is absent.
+- `"dl"` — definition list. Reserved for future revisions of the list model; a producer SHOULD NOT emit it until its item semantics are defined.
 
-A `style` value that does not match the list's ordered setting is invalid (`INVALID_LIST_STYLE`).
+### 5.2 `item`
 
-Lists may nest. A `listItem` may contain a nested list in its
-contents.
+An `item` is a single entry in a `list`. It is restricted: it may appear only inside `list.contents`.
 
-### 2.6 `listItem`
+| Field      | Required | Notes                                                       |
+|------------|----------|-------------------------------------------------------------|
+| `contents` | Yes      | Inline nodes, followed by at most one nested `list`         |
 
-A single item in a `list`. Restricted: may appear only inside
-`list.contents`.
+An item consists of:
+
+- Its text, expressed as one or more inline nodes, which MUST contain non-whitespace content; and
+- Optionally, a single nested `list` placed after the text.
+
+An item MUST NOT contain a `p`, `img`, heading, `figure`, or any other block node. Only a nested `list` is permitted as block content inside an item (`INVALID_ITEM_CONTENT`). An item MUST NOT contain more than one nested list.
+
+The marker itself (bullet or ordered marker) is not part of the item's contents. It is generated by the renderer from the list type, the item's position, and the list's `config.marker`.
+
+### 5.3 Ordered-list markers
+
+`config.marker` selects the ordered marker for an `ol`. The following values are defined:
+
+| Marker value                | Example        | Intent    |
+|-----------------------------|----------------|-----------|
+| `"decimal"`                 | `1.`           | Sequence  |
+| `"decimal-parenthesis"`     | `1)`           | Sequence  |
+| `"lower-alpha"`             | `a.`           | Cases     |
+| `"lower-alpha-parenthesis"` | `a)`           | Options   |
+| `"upper-alpha"`             | `A.`           | Cases     |
+| `"upper-alpha-parenthesis"` | `A)`           | Options   |
+| `"lower-roman"`             | `i.`           | Sequence  |
+| `"lower-roman-parenthesis"` | `i)`           | Sequence  |
+| `"upper-roman"`             | `I.`           | Sequence  |
+| `"upper-roman-parenthesis"` | `I)`           | Sequence  |
+| `"hierarchical-decimal"`    | `1.1.`, `1.1.1.` | Sequence |
+
+The default is `"decimal"`. A `config.marker` value not in this table is invalid (`INVALID_LIST_MARKER`). Markers are only defined for `ol`; a producer MUST NOT set `config.marker` on `ul` or `dl`.
+
+`config.marker` records the author's chosen marker. It does not record numbering state: counters are always resolved at render time.
+
+`config.marker` is a per-list value, so the schema remains usable without a document-level marker palette. A style profile MAY impose cross-list consistency, for example by fixing one marker per intent across the document.
+
+### 5.4 `config.start`
+
+An ordered list starts its counter at `config.start` (default `1`) and increments by one per item. Each list restarts its counter independently; a nested list is a separate list. `hierarchical-decimal` renders a nested ordered item by prefixing its counter with the counters of its ordered ancestors.
+
+### 5.5 Nesting and mixed lists
+
+Lists may nest: an `item` may contain one nested `list`. Each nested list has its own `listType` and, when ordered, its own `config.marker`. Ordered and unordered lists may therefore be mixed at different depths.
+
+The schema does not impose a maximum nesting depth. A style profile MAY impose one; producers targeting a profile MUST respect that profile's limit.
+
+## 6. Images
+
+### 6.1 `img`
+
+An image interspersed in the flow.
+
+```json
+{
+  "type": "img",
+  "src": "./photo.png",
+  "alt": "A destroyer at sea",
+  "config": { "width": 0.5 }
+}
+```
+
+| Field            | Required | Notes                                                        |
+|------------------|----------|--------------------------------------------------------------|
+| `src`            | Yes      | Non-empty string; resource reference                         |
+| `alt`            | No       | Alternative text                                             |
+| `config.width`   | No       | Number greater than 0 and at most 1; fraction of the text column |
+| `config.screenOnly` | No    | Boolean; see §1                                             |
+
+`src` is a resource reference, not a document ID. Consumers resolve it according to their environment. An empty or missing `src` is invalid (`INVALID_IMAGE_SRC`). A `config.width` outside `(0, 1]` is invalid (`INVALID_IMAGE_WIDTH`); when absent, the style profile chooses the default width.
+
+An `img` is a flow node and MAY appear anywhere a block is legal. To give an image a caption or a figure number, wrap it in a `figure` (§2.4).
+
+### 6.2 Images inside figures
+
+When an `img` is the content of a `figure`, the figure owns the caption and number. The image node itself remains caption-free and only carries `src`, `alt`, and its config.
+
+## 7. Line breaks and thematic breaks
+
+### 7.1 `br`
+
+An explicit line break in the flow.
+
+| Field           | Required | Notes                                      |
+|-----------------|----------|--------------------------------------------|
+| `config.count`  | No       | Integer ≥ 1; default `1`                   |
+
+A `br` with `config.count: 2` represents two consecutive line breaks. Producers SHOULD use paragraph boundaries instead of runs of `br` nodes to express separation between prose blocks; `br` is for breaks that are part of the content.
+
+### 7.2 `thematicBreak`
+
+A thematic break between blocks.
+
+```json
+{ "type": "thematicBreak" }
+```
+
+`thematicBreak` has no content and no config fields in version 1.0. Its visual form is chosen by the style profile.
+
+## 8. Extensions
+
+The namespaced extension node defined in `06-extensions.md` is a flow node and MAY appear anywhere a block is legal:
+
+```json
+{ "type": "ext", "namespace": "example", "name": "chart", "data": {} }
+```
+
+Consumers that do not recognize an extension MUST ignore it and MUST NOT fail validation because of it. A malformed `ext` node is invalid (`INVALID_EXT`).
+
+## 9. Validation and error codes
+
+The following error codes are produced during block validation. They are part of the public API of this specification and MUST NOT change without a major version bump. Each error carries a JSON Pointer in `path` identifying the offending location.
+
+| Code                     | Condition                                                   |
+|--------------------------|-------------------------------------------------------------|
+| `UNKNOWN_NODE_TYPE`      | A block node's `type` is not defined by this specification  |
+| `MISSING_CONTENTS`       | A node requires `contents` but it is absent or not an array |
+| `EMPTY_CONTAINER`        | A container's `contents` array is empty                     |
+| `INVALID_NODE_POSITION`  | A restricted node appears outside its permitted parent      |
+| `INVALID_LIST_TYPE`      | `listType` is missing or not `ul`, `ol`, or `dl`            |
+| `INVALID_LIST_MARKER`    | `config.marker` is unknown or used on a non-ordered list    |
+| `INVALID_LIST_START`     | `config.start` is not an integer ≥ 0                        |
+| `INVALID_ITEM_CONTENT`   | An `item` contains disallowed block content                 |
+| `INVALID_IMAGE_SRC`      | An `img` has a missing or empty `src`                       |
+| `INVALID_IMAGE_WIDTH`    | `config.width` is not a number in `(0, 1]`                  |
+| `INVALID_CONFIG`         | A known config field has the wrong type or value            |
+| `INVALID_EXT`            | An `ext` node is missing or malforms its required fields    |
+
+## 10. What this document does not specify
+
+- Inline content and marks inside block nodes → `03-inlines.md`, `04-marks.md`
+- The resolution of references and numbering → `05-references.md`
+- Extension details → `06-extensions.md`
+- Visual rules: fonts, spacing, page geometry, page breaks, and marker glyphs for unordered lists → style profiles
+- Normalization rules → `08-normalization.md`
+- Conformance fixtures and the full error code registry → `09-conformance.md`
