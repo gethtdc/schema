@@ -114,6 +114,77 @@ export interface HTDCItemNode extends HTDCBlockNodeBase {
     config?: HTDCNodeConfig;
 }
 
+export interface HTDCTableConfig extends HTDCNodeConfig {
+    /** Label used in numbering, e.g. `"Table"`. Default `"Table"`. */
+    label?: string;
+    /** Whether the table takes part in numbering. Default `true`. */
+    numbered?: boolean;
+}
+
+export type HTDCTableCellScope = "row" | "col" | "rowgroup" | "colgroup";
+
+export interface HTDCTableCellConfig extends HTDCNodeConfig {
+    /** Header scope; meaningful only on `th`. */
+    scope?: HTDCTableCellScope;
+    /** Number of columns the cell occupies. Integer ≥ 1. Default `1`. */
+    colspan?: number;
+    /** Number of rows the cell occupies. Integer ≥ 1. Default `1`. */
+    rowspan?: number;
+}
+
+/** A table: row groups, rows, and header or data cells. */
+export interface HTDCTableNode extends HTDCBlockNodeBase {
+    type: "table";
+    contents: HTDCTableSectionNode[];
+    caption?: HTDCInlineNode[];
+    config?: HTDCTableConfig;
+}
+
+/** A header row group. Restricted to `table.contents`. */
+export interface HTDCTableHeadNode extends HTDCBlockNodeBase {
+    type: "thead";
+    contents: HTDCTableRowNode[];
+}
+
+/** A body row group. Restricted to `table.contents`. */
+export interface HTDCTableBodyNode extends HTDCBlockNodeBase {
+    type: "tbody";
+    contents: HTDCTableRowNode[];
+}
+
+/** A footer row group. Restricted to `table.contents`. */
+export interface HTDCTableFootNode extends HTDCBlockNodeBase {
+    type: "tfoot";
+    contents: HTDCTableRowNode[];
+}
+
+export type HTDCTableSectionNode =
+    | HTDCTableHeadNode
+    | HTDCTableBodyNode
+    | HTDCTableFootNode;
+
+/** A table row. Restricted to a row group's `contents`. */
+export interface HTDCTableRowNode extends HTDCBlockNodeBase {
+    type: "tr";
+    contents: HTDCTableCellNode[];
+}
+
+/** A header cell. Restricted to `tr.contents`. */
+export interface HTDCHeaderCellNode extends HTDCBlockNodeBase {
+    type: "th";
+    contents: HTDCInlineNode[];
+    config?: HTDCTableCellConfig;
+}
+
+/** A data cell. Restricted to `tr.contents`. */
+export interface HTDCDataCellNode extends HTDCBlockNodeBase {
+    type: "td";
+    contents: HTDCInlineNode[];
+    config?: HTDCTableCellConfig;
+}
+
+export type HTDCTableCellNode = HTDCHeaderCellNode | HTDCDataCellNode;
+
 export interface HTDCImageConfig extends HTDCNodeConfig {
     /** Width as a fraction of the text column: greater than 0 and at most 1. */
     width?: number;
@@ -153,6 +224,10 @@ export type HTDCBlockNode =
     | HTDCParagraphNode
     | HTDCListNode
     | HTDCItemNode
+    | HTDCTableNode
+    | HTDCTableSectionNode
+    | HTDCTableRowNode
+    | HTDCTableCellNode
     | HTDCImageNode
     | HTDCBreakNode
     | HTDCThematicBreakNode
@@ -166,4 +241,7 @@ export type HTDCContainerNode =
     | HTDCAbstractNode
     | HTDCBlockquoteNode
     | HTDCFigureNode
-    | HTDCListNode;
+    | HTDCListNode
+    | HTDCTableNode
+    | HTDCTableSectionNode
+    | HTDCTableRowNode;
