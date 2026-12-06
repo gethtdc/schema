@@ -15,7 +15,7 @@
       "id": "abstract",
       "contents": [
         {
-          "type": "p",
+          "type": "paragraph",
           "contents": [
             { "type": "text", "value": "This document is a small but complete HTDC Doc. It exercises " },
             { "type": "text", "value": "metadata, sections, headings, paragraphs, figures, and marks", "marks": [{ "type": "italic" }] },
@@ -29,12 +29,12 @@
       "id": "introduction",
       "contents": [
         {
-          "type": "h1",
+          "type": "heading1",
           "id": "introduction-heading",
           "contents": [{ "type": "text", "value": "Introduction" }]
         },
         {
-          "type": "p",
+          "type": "paragraph",
           "contents": [
             { "type": "text", "value": "HTDC Schema describes the structure of a document. Styling belongs to a " },
             { "type": "text", "value": "style profile", "marks": [{ "type": "italic" }] },
@@ -44,7 +44,7 @@
           ]
         },
         {
-          "type": "p",
+          "type": "paragraph",
           "config": { "screenOnly": true },
           "contents": [
             { "type": "text", "value": "This paragraph carries " },
@@ -57,7 +57,7 @@
           "config": { "attribution": "The HTDC specification" },
           "contents": [
             {
-              "type": "p",
+              "type": "paragraph",
               "contents": [
                 { "type": "text", "value": "The schema is the product; every other component depends on it." }
               ]
@@ -71,29 +71,29 @@
       "id": "structure",
       "contents": [
         {
-          "type": "h1",
+          "type": "heading1",
           "contents": [{ "type": "text", "value": "Structure" }]
         },
         {
-          "type": "h2",
+          "type": "heading2",
           "contents": [{ "type": "text", "value": "Headings" }]
         },
         {
-          "type": "p",
+          "type": "paragraph",
           "contents": [
             { "type": "text", "value": "Headings " },
-            { "type": "text", "value": "h1", "marks": [{ "type": "code" }] },
+            { "type": "text", "value": "heading1", "marks": [{ "type": "code" }] },
             { "type": "text", "value": " through " },
-            { "type": "text", "value": "h4", "marks": [{ "type": "code" }] },
+            { "type": "text", "value": "heading4", "marks": [{ "type": "code" }] },
             { "type": "text", "value": " introduce sections of the body. Numbering is computed at render time and never stored." }
           ]
         },
         {
-          "type": "h3",
+          "type": "heading3",
           "contents": [{ "type": "text", "value": "Paragraphs" }]
         },
         {
-          "type": "p",
+          "type": "paragraph",
           "contents": [
             { "type": "text", "value": "A paragraph is a run of inline text. It may mix plain text, " },
             { "type": "text", "value": "italic", "marks": [{ "type": "italic" }] },
@@ -105,12 +105,12 @@
           ]
         },
         {
-          "type": "h4",
-          "config": { "enum": false },
+          "type": "heading4",
+          "config": { "numbered": false },
           "contents": [{ "type": "text", "value": "Unnumbered note" }]
         },
         {
-          "type": "p",
+          "type": "paragraph",
           "contents": [
             { "type": "text", "value": "Level 4 headings are unnumbered by default; this one is explicitly unnumbered." }
           ]
@@ -123,11 +123,11 @@
       "id": "figures",
       "contents": [
         {
-          "type": "h1",
+          "type": "heading1",
           "contents": [{ "type": "text", "value": "Figures" }]
         },
         {
-          "type": "p",
+          "type": "paragraph",
           "contents": [
             { "type": "text", "value": "A figure wraps content with a caption and an optional number." }
           ]
@@ -137,7 +137,7 @@
           "id": "fig-pipeline",
           "contents": [
             {
-              "type": "img",
+              "type": "image",
               "src": "./pipeline.png",
               "alt": "A document flowing from one producer to several consumers",
               "config": { "width": 0.8 }

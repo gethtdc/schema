@@ -10,43 +10,43 @@
       "id": "lists",
       "contents": [
         {
-          "type": "h1",
+          "type": "heading1",
           "contents": [{ "type": "text", "value": "Lists" }]
         },
         {
-          "type": "p",
+          "type": "paragraph",
           "contents": [
             { "type": "text", "value": "Every list carries a required " },
             { "type": "text", "value": "listType", "marks": [{ "type": "code" }] },
             { "type": "text", "value": " and contains " },
-            { "type": "text", "value": "item", "marks": [{ "type": "code" }] },
+            { "type": "text", "value": "listItem", "marks": [{ "type": "code" }] },
             { "type": "text", "value": " nodes." }
           ]
         },
         {
-          "type": "h2",
+          "type": "heading2",
           "contents": [{ "type": "text", "value": "Unordered" }]
         },
         {
           "type": "list",
-          "listType": "ul",
+          "listType": "unordered",
           "contents": [
             {
-              "type": "item",
+              "type": "listItem",
               "contents": [{ "type": "text", "value": "First bullet" }]
             },
             {
-              "type": "item",
+              "type": "listItem",
               "contents": [{ "type": "text", "value": "Second bullet" }]
             }
           ]
         },
         {
-          "type": "h2",
+          "type": "heading2",
           "contents": [{ "type": "text", "value": "Ordered" }]
         },
         {
-          "type": "p",
+          "type": "paragraph",
           "contents": [
             { "type": "text", "value": "This list starts its counter at " },
             { "type": "text", "value": "3", "marks": [{ "type": "code" }] },
@@ -55,42 +55,42 @@
         },
         {
           "type": "list",
-          "listType": "ol",
+          "listType": "ordered",
           "config": { "marker": "decimal", "start": 3 },
           "contents": [
             {
-              "type": "item",
+              "type": "listItem",
               "contents": [{ "type": "text", "value": "Third step" }]
             },
             {
-              "type": "item",
+              "type": "listItem",
               "contents": [{ "type": "text", "value": "Fourth step" }]
             }
           ]
         },
         {
-          "type": "h2",
+          "type": "heading2",
           "contents": [{ "type": "text", "value": "Nested and mixed" }]
         },
         {
           "type": "list",
-          "listType": "ol",
+          "listType": "ordered",
           "config": { "marker": "upper-alpha" },
           "contents": [
             {
-              "type": "item",
+              "type": "listItem",
               "contents": [
                 { "type": "text", "value": "Case A" },
                 {
                   "type": "list",
-                  "listType": "ul",
+                  "listType": "unordered",
                   "contents": [
                     {
-                      "type": "item",
+                      "type": "listItem",
                       "contents": [{ "type": "text", "value": "Supporting detail" }]
                     },
                     {
-                      "type": "item",
+                      "type": "listItem",
                       "contents": [{ "type": "text", "value": "Another detail" }]
                     }
                   ]
@@ -98,35 +98,35 @@
               ]
             },
             {
-              "type": "item",
+              "type": "listItem",
               "contents": [{ "type": "text", "value": "Case B" }]
             }
           ]
         },
         {
-          "type": "h2",
+          "type": "heading2",
           "contents": [{ "type": "text", "value": "Hierarchical numbering" }]
         },
         {
           "type": "list",
-          "listType": "ol",
+          "listType": "ordered",
           "config": { "marker": "hierarchical-decimal" },
           "contents": [
             {
-              "type": "item",
+              "type": "listItem",
               "contents": [
                 { "type": "text", "value": "First" },
                 {
                   "type": "list",
-                  "listType": "ol",
+                  "listType": "ordered",
                   "config": { "marker": "hierarchical-decimal" },
                   "contents": [
                     {
-                      "type": "item",
+                      "type": "listItem",
                       "contents": [{ "type": "text", "value": "First, first" }]
                     },
                     {
-                      "type": "item",
+                      "type": "listItem",
                       "contents": [{ "type": "text", "value": "First, second" }]
                     }
                   ]
@@ -134,7 +134,7 @@
               ]
             },
             {
-              "type": "item",
+              "type": "listItem",
               "contents": [{ "type": "text", "value": "Second" }]
             }
           ]

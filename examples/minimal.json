@@ -6,7 +6,7 @@
   },
   "root": [
     {
-      "type": "p",
+      "type": "paragraph",
       "contents": [
         { "type": "text", "value": "Hello, world." }
       ]

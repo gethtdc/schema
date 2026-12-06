@@ -10,17 +10,17 @@
       "id": "extensions",
       "contents": [
         {
-          "type": "h1",
+          "type": "heading1",
           "contents": [{ "type": "text", "value": "Extensions" }]
         },
         {
-          "type": "p",
+          "type": "paragraph",
           "contents": [
             { "type": "text", "value": "An extension is namespaced and opaque to the schema. Consumers that do not recognize it must ignore it rather than fail validation." }
           ]
         },
         {
-          "type": "ext",
+          "type": "extension",
           "id": "callout-1",
           "namespace": "example",
           "name": "callout",
@@ -30,14 +30,14 @@
           }
         },
         {
-          "type": "p",
+          "type": "paragraph",
           "config": { "screenOnly": true },
           "contents": [
             { "type": "text", "value": "This paragraph is part of the screen-only layer. It stays in the document AST and is never dropped during normalization." }
           ]
         },
         {
-          "type": "ext",
+          "type": "extension",
           "namespace": "example",
           "name": "chart",
           "data": {

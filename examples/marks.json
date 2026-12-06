@@ -10,11 +10,11 @@
       "id": "inline-marks",
       "contents": [
         {
-          "type": "h1",
+          "type": "heading1",
           "contents": [{ "type": "text", "value": "Inline Marks" }]
         },
         {
-          "type": "p",
+          "type": "paragraph",
           "contents": [
             { "type": "text", "value": "Italic: " },
             { "type": "text", "value": "emphasis", "marks": [{ "type": "italic" }] },
@@ -26,11 +26,11 @@
           ]
         },
         {
-          "type": "h2",
+          "type": "heading2",
           "contents": [{ "type": "text", "value": "Links" }]
         },
         {
-          "type": "p",
+          "type": "paragraph",
           "contents": [
             { "type": "text", "value": "See the " },
             { "type": "text", "value": "HTDC website", "marks": [{ "type": "link", "href": "https://htdc.sadgabi20.dev/" }] },
@@ -38,11 +38,11 @@
           ]
         },
         {
-          "type": "h2",
+          "type": "heading2",
           "contents": [{ "type": "text", "value": "Combinations" }]
         },
         {
-          "type": "p",
+          "type": "paragraph",
           "contents": [
             { "type": "text", "value": "Marks compose: " },
             {
@@ -63,19 +63,19 @@
           ]
         },
         {
-          "type": "h2",
+          "type": "heading2",
           "contents": [{ "type": "text", "value": "Line breaks" }]
         },
         {
-          "type": "p",
+          "type": "paragraph",
           "contents": [{ "type": "text", "value": "First line." }]
         },
         {
-          "type": "br",
+          "type": "lineBreak",
           "config": { "count": 2 }
         },
         {
-          "type": "p",
+          "type": "paragraph",
           "contents": [{ "type": "text", "value": "After two line breaks." }]
         },
         { "type": "thematicBreak" }
