@@ -15,10 +15,45 @@ export interface HTDCBlockNodeBase {
     config?: HTDCNodeConfig;
 }
 
+/** How a section begins relative to the preceding content. */
+export type HTDCSectionBreak = "continuous" | "newPage" | "oddPage" | "evenPage";
+
+/** Presentation format for page numbers in a section. */
+export type HTDCPageNumberFormat =
+    | "decimal"
+    | "lower-alpha"
+    | "upper-alpha"
+    | "lower-roman"
+    | "upper-roman";
+
+/** Page-number state declared by a section. Omitted fields are inherited. */
+export interface HTDCPageNumbering {
+    /** Display format; changing it does not restart the counter. */
+    format?: HTDCPageNumberFormat;
+    /** Restart the page counter at this value. Integer ≥ 1. */
+    start?: number;
+    /** Whether page numbers are displayed. Defaults to inherited, then `true`. */
+    include?: boolean;
+}
+
+/** Page-level behavior declared at a section boundary. */
+export interface HTDCPagination {
+    /** How the section begins. Default `"continuous"`. */
+    break?: HTDCSectionBreak;
+    /** Page-number state; absent continues the preceding state. */
+    numbering?: HTDCPageNumbering;
+}
+
+export interface HTDCSectionConfig extends HTDCNodeConfig {
+    /** Page breaks and page numbering for this section. */
+    pagination?: HTDCPagination;
+}
+
 /** A grouping of flow blocks. */
 export interface HTDCSectionNode extends HTDCBlockNodeBase {
     type: "section";
     contents: HTDCBlockNode[];
+    config?: HTDCSectionConfig;
 }
 
 /** A document abstract. */

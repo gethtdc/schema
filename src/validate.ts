@@ -108,6 +108,21 @@ const CELL_SCOPES: ReadonlySet<string> = new Set([
     "colgroup",
 ]);
 
+const SECTION_BREAKS: ReadonlySet<string> = new Set([
+    "continuous",
+    "newPage",
+    "oddPage",
+    "evenPage",
+]);
+
+const PAGE_NUMBER_FORMATS: ReadonlySet<string> = new Set([
+    "decimal",
+    "lower-alpha",
+    "upper-alpha",
+    "lower-roman",
+    "upper-roman",
+]);
+
 const MARK_TYPES: ReadonlySet<string> = new Set([
     "italic",
     "bold",
@@ -313,6 +328,10 @@ class Validator {
 
         switch (type) {
             case "section":
+                this.validateFlowContents(node.contents, at(path, "contents"));
+                this.validatePagination(config, path);
+                break;
+
             case "abstract":
                 this.validateFlowContents(node.contents, at(path, "contents"));
                 break;
@@ -368,6 +387,75 @@ class Validator {
             case "extension":
                 this.validateExtension(node, path);
                 break;
+        }
+    }
+
+    /**
+     * Validate `section.config.pagination` (`02-blocks.md` §2.1.1). Absent
+     * fields are valid and inherit from the preceding section at render time.
+     */
+    private validatePagination(
+        config: Record<string, unknown> | undefined,
+        path: string,
+    ): void {
+        const pagination = config?.pagination;
+        if (pagination === undefined) {
+            return;
+        }
+
+        const paginationPath = at(at(path, "config"), "pagination");
+        if (!isRecord(pagination)) {
+            this.error("INVALID_PAGINATION", paginationPath, "`config.pagination` must be an object.");
+            return;
+        }
+
+        if (
+            pagination.break !== undefined &&
+            (typeof pagination.break !== "string" || !SECTION_BREAKS.has(pagination.break))
+        ) {
+            this.error(
+                "INVALID_PAGINATION",
+                at(paginationPath, "break"),
+                "`config.pagination.break` must be `continuous`, `newPage`, `oddPage`, or `evenPage`.",
+            );
+        }
+
+        const numbering = pagination.numbering;
+        if (numbering === undefined) {
+            return;
+        }
+
+        const numberingPath = at(paginationPath, "numbering");
+        if (!isRecord(numbering)) {
+            this.error("INVALID_PAGINATION", numberingPath, "`config.pagination.numbering` must be an object.");
+            return;
+        }
+
+        if (
+            numbering.format !== undefined &&
+            (typeof numbering.format !== "string" || !PAGE_NUMBER_FORMATS.has(numbering.format))
+        ) {
+            this.error(
+                "INVALID_PAGINATION",
+                at(numberingPath, "format"),
+                "`config.pagination.numbering.format` must be `decimal`, `lower-alpha`, `upper-alpha`, `lower-roman`, or `upper-roman`.",
+            );
+        }
+
+        if (numbering.start !== undefined && !(isInteger(numbering.start) && numbering.start >= 1)) {
+            this.error(
+                "INVALID_PAGINATION",
+                at(numberingPath, "start"),
+                "`config.pagination.numbering.start` must be an integer greater than or equal to 1.",
+            );
+        }
+
+        if (numbering.include !== undefined && typeof numbering.include !== "boolean") {
+            this.error(
+                "INVALID_PAGINATION",
+                at(numberingPath, "include"),
+                "`config.pagination.numbering.include` must be a boolean.",
+            );
         }
     }
 
