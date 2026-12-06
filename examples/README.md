@@ -9,6 +9,7 @@ Each file in this directory is a complete HTDC Doc that conforms to **HTDC Schem
 | `lists.json`      | Unordered, ordered, nested, mixed, and hierarchically numbered lists |
 | `tables.json`     | HTML-style tables: caption, row groups, rows, header and data cells, scope, colspan, and rowspan |
 | `pagination.json` | Section pagination: new-page, continuous, and odd-page breaks, counter restarts, Roman and decimal formats, and hidden page numbers |
+| `references.json` | Inline `ref` nodes: section, heading, figure, and table targets, `label`, `number`, and `title` formats, marks on resolved text, forward references, and references inside list items |
 | `marks.json`      | `italic`, `bold`, `code`, `link`, combinations, `lineBreak`, and `thematicBreak` |
 | `extensions.json` | Namespaced `extension` nodes and `config.screenOnly`                      |
 

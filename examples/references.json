@@ -1,0 +1,162 @@
+{
+  "schemaVersion": "1.0",
+  "meta": {
+    "filename": "inline-references",
+    "title": "Inline References",
+    "subtitle": "Cross-references resolved to text at render time",
+    "authors": ["Ada Lovelace"],
+    "date": "2026-12-05",
+    "lang": "en",
+    "keywords": ["htdc", "schema", "references"]
+  },
+  "root": [
+    {
+      "type": "section",
+      "id": "overview",
+      "contents": [
+        {
+          "type": "heading1",
+          "id": "overview-heading",
+          "contents": [{ "type": "text", "value": "Overview" }]
+        },
+        {
+          "type": "paragraph",
+          "contents": [
+            { "type": "text", "value": "References may point forward: see " },
+            { "type": "ref", "target": "details" },
+            { "type": "text", "value": " and " },
+            { "type": "ref", "target": "details-heading", "format": "title" },
+            { "type": "text", "value": "." }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "contents": [
+            { "type": "text", "value": "A number-only reference renders as " },
+            { "type": "ref", "target": "details-heading", "format": "number" },
+            { "type": "text", "value": "; a figure reference renders as " },
+            { "type": "ref", "target": "fig-flow" },
+            { "type": "text", "value": "." }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "id": "details",
+      "contents": [
+        {
+          "type": "heading1",
+          "id": "details-heading",
+          "contents": [{ "type": "text", "value": "Details" }]
+        },
+        {
+          "type": "paragraph",
+          "contents": [
+            { "type": "text", "value": "Back-references work too: " },
+            { "type": "ref", "target": "overview-heading", "format": "title", "marks": [{ "type": "italic" }] },
+            { "type": "text", "value": " introduced this document." }
+          ]
+        },
+        {
+          "type": "figure",
+          "id": "fig-flow",
+          "contents": [
+            {
+              "type": "image",
+              "src": "./flow.png",
+              "alt": "A source document flowing to several consumers"
+            }
+          ],
+          "caption": [
+            { "type": "text", "value": "One source flows to many consumers." }
+          ],
+          "config": { "label": "Figure", "numbered": true }
+        },
+        {
+          "type": "paragraph",
+          "contents": [
+            { "type": "text", "value": "The table below uses a custom label: " },
+            { "type": "ref", "target": "tbl-formats" },
+            { "type": "text", "value": " lists the reference formats." }
+          ]
+        },
+        {
+          "type": "table",
+          "id": "tbl-formats",
+          "caption": [{ "type": "text", "value": "Reference formats" }],
+          "contents": [
+            {
+              "type": "tableHead",
+              "contents": [
+                {
+                  "type": "tableRow",
+                  "contents": [
+                    {
+                      "type": "tableHeaderCell",
+                      "config": { "scope": "col" },
+                      "contents": [{ "type": "text", "value": "Format" }]
+                    },
+                    {
+                      "type": "tableHeaderCell",
+                      "config": { "scope": "col" },
+                      "contents": [{ "type": "text", "value": "Result" }]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "tableBody",
+              "contents": [
+                {
+                  "type": "tableRow",
+                  "contents": [
+                    { "type": "tableDataCell", "contents": [{ "type": "text", "value": "label" }] },
+                    { "type": "tableDataCell", "contents": [{ "type": "text", "value": "Label and number, e.g. Table 1" }] }
+                  ]
+                },
+                {
+                  "type": "tableRow",
+                  "contents": [
+                    { "type": "tableDataCell", "contents": [{ "type": "text", "value": "number" }] },
+                    { "type": "tableDataCell", "contents": [{ "type": "text", "value": "Number only, e.g. 1" }] }
+                  ]
+                },
+                {
+                  "type": "tableRow",
+                  "contents": [
+                    { "type": "tableDataCell", "contents": [{ "type": "text", "value": "title" }] },
+                    { "type": "tableDataCell", "contents": [{ "type": "text", "value": "Caption text only" }] }
+                  ]
+                }
+              ]
+            }
+          ],
+          "config": { "label": "Table", "numbered": true }
+        },
+        {
+          "type": "paragraph",
+          "contents": [
+            { "type": "text", "value": "A reference may also appear inside a list item: " },
+            { "type": "ref", "target": "tbl-formats", "format": "title" },
+            { "type": "text", "value": " has three rows." }
+          ]
+        },
+        {
+          "type": "list",
+          "listType": "unordered",
+          "contents": [
+            {
+              "type": "listItem",
+              "contents": [
+                { "type": "ref", "target": "fig-flow", "format": "label" },
+                { "type": "text", "value": " shows the path from one source to many consumers." }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
