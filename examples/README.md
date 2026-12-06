@@ -8,6 +8,7 @@ Each file in this directory is a complete HTDC Doc that conforms to **HTDC Schem
 | `article.json`    | A full paper: abstract, sections, headings, figures, blockquote, marks, link, and screen-only content |
 | `lists.json`      | Unordered, ordered, nested, mixed, and hierarchically numbered lists |
 | `tables.json`     | HTML-style tables: caption, row groups, rows, header and data cells, scope, colspan, and rowspan |
+| `pagination.json` | Section pagination: new-page, continuous, and odd-page breaks, counter restarts, Roman and decimal formats, and hidden page numbers |
 | `marks.json`      | `italic`, `bold`, `code`, `link`, combinations, `lineBreak`, and `thematicBreak` |
 | `extensions.json` | Namespaced `extension` nodes and `config.screenOnly`                      |
 

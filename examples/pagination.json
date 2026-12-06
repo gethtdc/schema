@@ -1,0 +1,98 @@
+{
+  "schemaVersion": "1.0",
+  "meta": {
+    "filename": "section-pagination",
+    "title": "Section Pagination",
+    "subtitle": "Page breaks and page numbering defined by section",
+    "authors": ["Ada Lovelace"],
+    "date": "2026-12-05",
+    "lang": "en",
+    "keywords": ["htdc", "schema", "pagination"]
+  },
+  "root": [
+    {
+      "type": "section",
+      "id": "front-matter",
+      "config": {
+        "pagination": {
+          "numbering": { "format": "lower-roman", "start": 1 }
+        }
+      },
+      "contents": [
+        {
+          "type": "heading1",
+          "contents": [{ "type": "text", "value": "Preface" }]
+        },
+        {
+          "type": "paragraph",
+          "contents": [
+            { "type": "text", "value": "Front matter is numbered with lowercase Roman numerals, starting at one." }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "id": "body",
+      "config": {
+        "pagination": {
+          "break": "newPage",
+          "numbering": { "format": "decimal", "start": 1 }
+        }
+      },
+      "contents": [
+        {
+          "type": "heading1",
+          "contents": [{ "type": "text", "value": "Body" }]
+        },
+        {
+          "type": "paragraph",
+          "contents": [
+            { "type": "text", "value": "The body starts on a new page, restarts the counter at one, and uses decimal numbers." }
+          ]
+        },
+        {
+          "type": "section",
+          "id": "notes",
+          "config": {
+            "pagination": { "break": "continuous" }
+          },
+          "contents": [
+            {
+              "type": "heading2",
+              "contents": [{ "type": "text", "value": "Notes" }]
+            },
+            {
+              "type": "paragraph",
+              "contents": [
+                { "type": "text", "value": "A nested section can continue on the current page without changing the page numbering." }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "id": "appendix",
+      "config": {
+        "pagination": {
+          "break": "oddPage",
+          "numbering": { "start": 1, "include": false }
+        }
+      },
+      "contents": [
+        {
+          "type": "heading1",
+          "contents": [{ "type": "text", "value": "Appendix" }]
+        },
+        {
+          "type": "paragraph",
+          "contents": [
+            { "type": "text", "value": "The appendix starts on the next odd page, restarts numbering at one, and hides page numbers while the counter keeps advancing." }
+          ]
+        }
+      ]
+    }
+  ]
+}
