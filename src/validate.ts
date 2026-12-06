@@ -76,9 +76,25 @@ const BLOCK_TYPES: ReadonlySet<string> = new Set([
 ]);
 
 const RESERVED_INLINE_TYPES: ReadonlySet<string> = new Set([
-    "ref",
     "footnoteRef",
     "citation",
+]);
+
+/** Block types that a `ref` may target in version 1.0 (`05-references.md` §2). */
+const REFERENCEABLE_TYPES: ReadonlySet<string> = new Set([
+    "section",
+    "heading1",
+    "heading2",
+    "heading3",
+    "heading4",
+    "figure",
+    "table",
+]);
+
+const REF_FORMATS: ReadonlySet<string> = new Set([
+    "label",
+    "number",
+    "title",
 ]);
 
 const LIST_TYPES: ReadonlySet<string> = new Set([
@@ -156,7 +172,8 @@ function at(path: string, token: string | number): string {
 
 class Validator {
     private readonly issues: ValidationIssue[] = [];
-    private readonly ids = new Map<string, string>();
+    private readonly ids = new Map<string, { path: string; type: string }>();
+    private readonly pendingRefs: Array<{ target: string; targetPath: string }> = [];
     private readonly supportedMajor: number;
     private readonly supportedMinor: number;
     /** Minor of a valid, supported document version; `undefined` otherwise. */
@@ -183,6 +200,7 @@ class Validator {
         this.validateSchemaVersion(input.schemaVersion);
         this.validateMeta(input.meta);
         this.validateRoot(input.root);
+        this.validateReferences();
 
         return this.result();
     }
@@ -291,6 +309,29 @@ class Validator {
     }
 
     /**
+     * Resolve pending references after the whole tree has been read, so a
+     * reference may point forward (`05-references.md` §1, §4).
+     */
+    private validateReferences(): void {
+        for (const ref of this.pendingRefs) {
+            const target = this.ids.get(ref.target);
+            if (target === undefined) {
+                this.error(
+                    "INVALID_REF_TARGET",
+                    ref.targetPath,
+                    `Reference target \`${ref.target}\` does not exist in the document.`,
+                );
+            } else if (!REFERENCEABLE_TYPES.has(target.type)) {
+                this.error(
+                    "INVALID_REF_TARGET",
+                    ref.targetPath,
+                    `Reference target \`${ref.target}\` is a \`${target.type}\`; only sections, headings, figures, and tables are referenceable.`,
+                );
+            }
+        }
+    }
+
+    /**
      * Validate a node that appears in a flow position (the document root or
      * the contents of a flow container).
      */
@@ -306,7 +347,7 @@ class Validator {
         }
 
         const type = node.type;
-        if (type === "text" || RESERVED_INLINE_TYPES.has(type)) {
+        if (type === "text" || type === "ref" || RESERVED_INLINE_TYPES.has(type)) {
             this.error(inlineCode, path, `Inline node \`${type}\` cannot appear in a block position.`);
             return;
         }
@@ -467,11 +508,11 @@ class Validator {
             if (typeof node.id !== "string" || !ID_PATTERN.test(node.id)) {
                 this.error("INVALID_ID", at(path, "id"), "`id` must match `[A-Za-z][A-Za-z0-9_-]*`.");
             } else {
-                const firstPath = this.ids.get(node.id);
-                if (firstPath !== undefined) {
-                    this.error("DUPLICATE_ID", at(path, "id"), `Duplicate id \`${node.id}\`; first declared at \`${firstPath}\`.`);
+                const first = this.ids.get(node.id);
+                if (first !== undefined) {
+                    this.error("DUPLICATE_ID", at(path, "id"), `Duplicate id \`${node.id}\`; first declared at \`${first.path}\`.`);
                 } else {
-                    this.ids.set(node.id, at(path, "id"));
+                    this.ids.set(node.id, { path: at(path, "id"), type: node.type as string });
                 }
             }
         }
@@ -537,15 +578,41 @@ class Validator {
             this.error("INVALID_INLINE_CONTENT", path, `Block node \`${type}\` cannot appear in an inline position.`);
             return;
         }
-        if (type !== "text") {
-            this.error("UNKNOWN_INLINE_TYPE", path, `Unknown inline node type \`${type}\`.`);
+        if (type === "text") {
+            if (typeof node.value !== "string") {
+                this.error("MISSING_TEXT_VALUE", at(path, "value"), "A `text` node requires a string `value`.");
+            }
+            this.validateMarks(node, path);
+            return;
+        }
+        if (type === "ref") {
+            this.validateRef(node, path);
             return;
         }
 
-        if (typeof node.value !== "string") {
-            this.error("MISSING_TEXT_VALUE", at(path, "value"), "A `text` node requires a string `value`.");
+        this.error("UNKNOWN_INLINE_TYPE", path, `Unknown inline node type \`${type}\`.`);
+    }
+
+    /** Validate a `ref` node (`05-references.md` §1). Targets resolve after traversal. */
+    private validateRef(node: Record<string, unknown>, path: string): void {
+        const target = node.target;
+        const targetPath = at(path, "target");
+        if (typeof target !== "string") {
+            this.error("INVALID_REF_TARGET", targetPath, "A `ref` requires a string `target` ID.");
+        } else if (!ID_PATTERN.test(target)) {
+            this.error("INVALID_REF_TARGET", targetPath, "`target` must match `[A-Za-z][A-Za-z0-9_-]*`.");
+        } else {
+            this.pendingRefs.push({ target, targetPath });
         }
 
+        if (node.format !== undefined && (typeof node.format !== "string" || !REF_FORMATS.has(node.format))) {
+            this.error("INVALID_REF_FORMAT", at(path, "format"), "`format` must be `label`, `number`, or `title`.");
+        }
+
+        this.validateMarks(node, path);
+    }
+
+    private validateMarks(node: Record<string, unknown>, path: string): void {
         const marks = node.marks;
         if (marks === undefined) {
             return;
@@ -606,7 +673,7 @@ class Validator {
                     this.error("UNKNOWN_NODE_TYPE", childPath, "Expected a `listItem` node.");
                 } else if (child.type === "listItem") {
                     this.validateListItem(child, childPath);
-                } else if (BLOCK_TYPES.has(child.type) || child.type === "text" || RESERVED_INLINE_TYPES.has(child.type)) {
+                } else if (BLOCK_TYPES.has(child.type) || child.type === "text" || child.type === "ref" || RESERVED_INLINE_TYPES.has(child.type)) {
                     this.error("INVALID_NODE_POSITION", childPath, "Only `listItem` nodes may appear in `list.contents`.");
                 } else {
                     this.error("UNKNOWN_NODE_TYPE", childPath, `Unknown block node type \`${child.type}\`.`);
@@ -645,6 +712,7 @@ class Validator {
 
         let seenNestedList = false;
         let hasText = false;
+        let hasRef = false;
         let text = "";
 
         contents.forEach((child, index) => {
@@ -664,7 +732,7 @@ class Validator {
                 return;
             }
 
-            if (child.type === "text" || RESERVED_INLINE_TYPES.has(child.type)) {
+            if (child.type === "text" || child.type === "ref" || RESERVED_INLINE_TYPES.has(child.type)) {
                 if (seenNestedList) {
                     this.error("INVALID_ITEM_CONTENT", childPath, "Inline content must precede the nested `list`.");
                     return;
@@ -674,6 +742,9 @@ class Validator {
                     if (typeof child.value === "string") {
                         text += child.value;
                     }
+                } else if (child.type === "ref") {
+                    // A reference always resolves to text at render time.
+                    hasRef = true;
                 }
                 this.validateInline(child, childPath);
                 return;
@@ -687,7 +758,7 @@ class Validator {
             this.error("UNKNOWN_INLINE_TYPE", childPath, `Unknown inline node type \`${child.type}\`.`);
         });
 
-        if (!hasText || text.trim() === "") {
+        if (!hasRef && (!hasText || text.trim() === "")) {
             this.error("INVALID_ITEM_CONTENT", contentsPath, "A `listItem` must contain non-whitespace text.");
         }
     }

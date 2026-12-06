@@ -8,5 +8,19 @@ export interface HTDCTextNode {
     marks?: HTDCMark[];
 }
 
-/** Inline nodes defined by the schema. Only text is produced today. */
-export type HTDCInlineNode = HTDCTextNode;
+/** The kind of text a reference resolves to. */
+export type HTDCRefFormat = "label" | "number" | "title";
+
+/** A cross-reference to a referenceable block, resolved to text at render time. */
+export interface HTDCRefNode {
+    type: "ref";
+    /** ID of a `section`, `heading1`–`heading4`, `figure`, or `table`. */
+    target: string;
+    /** Default `"label"`. */
+    format?: HTDCRefFormat;
+    /** Applied to the resolved text; omitted when there are no marks. */
+    marks?: HTDCMark[];
+}
+
+/** Inline nodes defined by the schema. */
+export type HTDCInlineNode = HTDCTextNode | HTDCRefNode;
