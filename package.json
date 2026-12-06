@@ -2,12 +2,43 @@
   "name": "@htdc/schema",
   "version": "1.0.0",
   "description": "The standard schema for HTDC documents",
-  "main": "index.js",
+  "license": "MIT",
+  "author": "sadgabi20",
+  "homepage": "https://htdc.sadgabi20.dev/",
+  "keywords": [
+    "schema",
+    "standard",
+    "documents",
+    "htdc"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "exports": {
+    "./types": {
+      "types": "./dist/types/index.d.ts",
+      "default": "./dist/types/index.js"
+    },
+    "./validate": {
+      "types": "./dist/validate.d.ts",
+      "default": "./dist/validate.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
+    "clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\"",
+    "build": "tsc -p tsconfig.json",
+    "prepack": "npm run clean && npm run build",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
-  "keywords": ["schema", "standard", "documents"],
-  "homepage": "https://htdc.sadgabi20.dev/",
-  "author": "sadgabi20",
-  "license": "MIT"
+  "devDependencies": {
+    "typescript": "^5.9.0"
+  }
 }
