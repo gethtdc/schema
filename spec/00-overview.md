@@ -94,7 +94,8 @@ HTDC Schema is a standard for the structure of hypertext documents with metadata
 | Meta        | Document metadata         | `title`, `subtitle`, `authors`, `date`, `lang`, `keywords`, `filename` | `01-envelope`  |
 | Block node  | Structural content        | `section`, `abstract`, `blockquote`, `figure`, `heading1`–`heading4`, `paragraph`, `list`, `listItem`, `table`, `tableHead`, `tableBody`, `tableFoot`, `tableRow`, `tableHeaderCell`, `tableDataCell`, `image`, `lineBreak`, `thematicBreak`, `extension` | `02-blocks` |
 | Pagination  | Section page breaks and page numbering | `section.config.pagination`                    | `02-blocks`    |
-| Inline node | Content within blocks     | `text`                                             | `03-inlines`   |
+| Inline node | Content within blocks     | `text`, `ref`                                      | `03-inlines`   |
+| Reference   | Inline cross-reference to a document node | `ref`                              | `05-references` |
 | Mark        | Inline annotation         | `italic`, `bold`, `code`, `link`                   | `04-marks`     |
 
 ## 3. Terminology
@@ -107,11 +108,11 @@ The key words **MUST**, **MUST NOT**, **REQUIRED**, **SHALL**, **SHALL NOT**, **
 
 **Node** — A JSON object within the AST with a required `type` field. Nodes are either **block** nodes (which participate in flow and may contain other blocks or inlines) or **inline** nodes (which occur within a block's inline content).
 
-**Mark** — A non-structural annotation on inline text (bold, italic, link, etc.), expressed as an element of a text node's `marks` array. Marks do not nest structurally; they are a flat set per text node.
+**Mark** — A non-structural annotation on inline content (bold, italic, link, etc.), expressed as an element of an inline node's `marks` array. Marks do not nest structurally; they are a flat set per inline node.
 
 **ID** — A string identifier attached to a node, used as a target for references. IDs are document-scoped and MUST be unique within a document.
 
-**Reference** — A node or mark that points to a node by ID, deferring text resolution to render time.
+**Reference** — An inline `ref` node that points to a referenceable block node by ID, deferring text resolution to render time. Links are marks, not references.
 
 **Producer** — Any process that emits an HTDC Doc.
 

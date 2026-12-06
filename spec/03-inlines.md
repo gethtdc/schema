@@ -6,9 +6,11 @@
 
 ---
 
-This document specifies the **inline nodes** of the HTDC Schema. Inline nodes carry the text of a block and occur only inside blocks that accept inline content. They do not occupy the document flow and cannot contain block nodes.
+This document specifies the **inline nodes** of the HTDC Schema. Inline nodes carry or resolve the text of a block and occur only inside blocks that accept inline content. They do not occupy the document flow and cannot contain block nodes.
 
-Marks (italic, bold, code, link) are specified in `04-marks.md`.
+Version 1.0 defines two inline nodes: `text`, which carries literal text, and `ref`, which points to a block node and resolves to text at render time.
+
+Marks (italic, bold, code, link) are specified in `04-marks.md`. Reference targets and resolution are specified in `05-references.md`.
 
 ## 1. Inline content model
 
@@ -23,7 +25,7 @@ Marks (italic, bold, code, link) are specified in `04-marks.md`.
 | `table`    | `caption`    | Optional table caption                     |
 | `tableHeaderCell`, `tableDataCell` | `contents`   | May be empty                               |
 
-Inline nodes are rendered in array order. Concatenating their rendered text produces the text of the owning block, with marks applied per text node.
+Inline nodes are rendered in array order. Concatenating their rendered text produces the text of the owning block, with marks applied per inline node.
 
 Inline content MUST NOT contain a block node. A `list`, `paragraph`, `image`, heading, or any other block node in an inline position is invalid (`INVALID_INLINE_CONTENT`).
 
@@ -44,7 +46,7 @@ Unknown fields on an inline node MUST be ignored, so that a future minor version
 
 ## 3. `text`
 
-`text` is the only inline node defined in version 1.0. It carries a run of document text.
+`text` carries a run of document text.
 
 ```json
 {
@@ -65,7 +67,29 @@ Adjacent text nodes with identical marks SHOULD be merged into a single node. Th
 
 `value` is plain Unicode text. It is not markup, is not interpreted as HTML, Markdown, or any other syntax, and MUST be rendered literally. A producer that needs a hard line break uses the `lineBreak` block node (`02-blocks.md` §8.1) rather than a newline inside `value`.
 
-## 4. Where inline nodes may appear
+## 4. `ref`
+
+`ref` is an inline cross-reference to a block node. It is an inline node, so it may appear wherever inline content is allowed. Its text is computed at render time and is never stored in a `value` field.
+
+```json
+{
+  "type": "ref",
+  "target": "fig-arch",
+  "format": "label"
+}
+```
+
+| Field    | Type     | Required | Notes                                                    |
+|----------|----------|----------|----------------------------------------------------------|
+| `target` | `string` | **Yes**  | ID of a referenceable block; no `#` prefix               |
+| `format` | `string` | No       | `"label"` (default), `"number"`, or `"title"`            |
+| `marks`  | `array`  | No       | Marks applied to the resolved text                       |
+
+`target` MUST match the ID syntax in `02-blocks.md` §1.2 and MUST resolve to a referenceable block in the same document. Forward references are allowed. Only sections, headings, figures, and tables are referenceable in version 1.0. The full target list, resolution rules, and error codes are in `05-references.md`.
+
+A `ref` does not create an ID and does not carry literal text. A consumer MUST resolve every reference to text; it MUST NOT treat the `target` value as display text.
+
+## 5. Where inline nodes may appear
 
 Inline nodes MAY appear only in the fields listed in §1:
 
@@ -80,17 +104,16 @@ Inline nodes MUST NOT appear at the top level of `root`, inside `section`, `abst
 
 A `listItem` is a mixed container: its inline text comes first, and an optional nested `list` comes last. An inline node that appears after the nested list is invalid (`INVALID_ITEM_CONTENT`).
 
-## 5. Reserved inline nodes
+## 6. Reserved inline nodes
 
 The following inline node types are reserved for future revisions and are **not** defined in version 1.0:
 
-- `ref` — a cross-reference resolved to text at render time.
 - `footnoteRef` — a footnote marker.
 - `citation` — a citation resolved at render time.
 
-Emitting any of these as a core node in version 1.0 is invalid (`UNKNOWN_INLINE_TYPE`). A producer that needs one before a future version defines it may use a namespaced extension (`06-extensions.md`); a profile that does not support the extension is free to ignore it.
+Emitting either of these as a core node in version 1.0 is invalid (`UNKNOWN_INLINE_TYPE`). A producer that needs one before a future version defines it may use a namespaced extension (`06-extensions.md`); a profile that does not support the extension is free to ignore it.
 
-## 6. Validation and error codes
+## 7. Validation and error codes
 
 The following error codes are produced during inline validation. They are part of the public API of this specification and MUST NOT change without a major version bump. Each error carries a JSON Pointer in `path` identifying the offending location.
 
@@ -102,13 +125,15 @@ The following error codes are produced during inline validation. They are part o
 | `INVALID_NODE_POSITION`  | An inline node appears outside a permitted parent      |
 | `INVALID_ITEM_CONTENT`   | An inline node follows a nested list inside a `listItem`  |
 | `INVALID_MARKS`          | `marks` is not an array of mark objects                |
+| `INVALID_REF_TARGET`     | A `ref` target is missing, malformed, unresolved, or not referenceable |
+| `INVALID_REF_FORMAT`     | A `ref` `format` is present and is not `"label"`, `"number"`, or `"title"` |
 
-`INVALID_MARKS` and the mark-specific codes are defined in `04-marks.md`. `INVALID_NODE_POSITION` and `INVALID_ITEM_CONTENT` are shared with `02-blocks.md`.
+`INVALID_MARKS` and the mark-specific codes are defined in `04-marks.md`. `INVALID_NODE_POSITION` and `INVALID_ITEM_CONTENT` are shared with `02-blocks.md`. `INVALID_REF_TARGET` and `INVALID_REF_FORMAT` are defined in `05-references.md`.
 
-## 7. What this document does not specify
+## 8. What this document does not specify
 
 - Block node types and their contents → `02-blocks.md`
 - Mark types and their behavior → `04-marks.md`
-- Reference resolution and numbering → `05-references.md`
+- Reference targets and resolution → `05-references.md`
 - Normalization of text and marks → `08-normalization.md`
 - Conformance fixtures and the full error code registry → `09-conformance.md`

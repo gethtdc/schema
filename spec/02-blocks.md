@@ -74,6 +74,8 @@ A restricted node appearing anywhere else is invalid (`INVALID_NODE_POSITION`).
 
 Any block node MAY carry an `id`. IDs MUST be unique within a document. IDs MUST match `[A-Za-z][A-Za-z0-9_-]*`. IDs are the targets of `ref` nodes (see `05-references.md`).
 
+Only some block types are referenceable in version 1.0: `section`, `heading1`–`heading4`, `figure`, and `table`. Other block nodes may carry an `id`, but a `ref` that targets them is invalid (`INVALID_REF_TARGET`).
+
 An `id` is structural, not presentational. It is never rendered as text or as an anchor unless a style profile explicitly requests it.
 
 ## 2. Container nodes
@@ -215,7 +217,7 @@ A figure: a block of content (typically a single `image`, but possibly several b
 | `config.label`    | No       | String; default `"Figure"`. Used in numbering: "Figure 1" |
 | `config.numbered` | No       | Boolean; default `true`                                   |
 
-`caption` is inline content, so captions may contain bold, links, and references. A figure without a caption is valid but SHOULD be avoided; an uncaptioned figure cannot be referenced by number.
+`caption` is inline content, so captions may contain bold, links, and references. A figure without a caption is valid but SHOULD be avoided; it has no title, so a `title` reference falls back to the label and number (`05-references.md` §3).
 
 When `config.numbered` is true, the renderer assigns the figure a number in document order, scoped to the enclosing section if the style profile requests section-scoped numbering. The number is not stored in the AST.
 
@@ -447,7 +449,7 @@ Column groups (`colgroup` and `col`) are not defined in version 1.0, because the
 
 `table.contents` MUST contain at least one `tableBody` node. It MAY contain at most one `tableHead` and at most one `tableFoot`; when present, `tableHead` MUST be the first row group and `tableFoot` MUST be the last. A row group with an empty `contents` array makes the table invalid (`INVALID_TABLE_STRUCTURE`).
 
-`table.caption` is inline content. It is rendered as the table's caption, not as a heading, and does not participate in the heading hierarchy.
+`table.caption` is inline content. It is rendered as the table's caption, not as a heading, and does not participate in the heading hierarchy. A table without a caption has no title, so a `title` reference falls back to the label and number (`05-references.md` §3).
 
 As with figures, `config.label` supplies the word used in numbering ("Table 1") and `config.numbered` controls whether the table takes part in numbering. The number is assigned at render time and is never stored in the AST.
 
