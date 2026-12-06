@@ -1,0 +1,761 @@
+/**
+ * Runtime validator for HTDC Doc documents.
+ *
+ * `validateDocument` takes untrusted JSON (typically the result of
+ * `JSON.parse`) and reports every violation of HTDC Schema 1.0 it can find.
+ * It never throws on malformed input: every problem is returned as a
+ * `ValidationIssue` with a stable code and a JSON Pointer path.
+ *
+ * The codes in the specification are used wherever one is defined. A few
+ * obligations have no documented code yet; those are reported with the
+ * validator-level codes `INVALID_ID`, `DUPLICATE_ID`, `INVALID_FIELD`, and
+ * the informational warning `NEWER_MINOR_VERSION`.
+ */
+
+export type ValidationSeverity = "error" | "warning";
+
+/** One violation (or advisory) found in a document. */
+export interface ValidationIssue {
+    /** Stable machine-readable code, e.g. `"MISSING_TITLE"`. */
+    code: string;
+    severity: ValidationSeverity;
+    /** JSON Pointer to the offending value; `""` is the document itself. */
+    path: string;
+    /** Human-readable explanation. */
+    message: string;
+}
+
+export interface ValidationResult {
+    /** True when the document produced no `error` issues. */
+    valid: boolean;
+    issues: ValidationIssue[];
+}
+
+export interface ValidationOptions {
+    /** Highest schema major the validator accepts. Default `1`. */
+    supportedMajor?: number;
+    /** Highest minor of `supportedMajor` the validator knows. Default `0`. */
+    supportedMinor?: number;
+}
+
+const FLOW_BLOCK_TYPES: ReadonlySet<string> = new Set([
+    "section",
+    "abstract",
+    "blockquote",
+    "figure",
+    "heading1",
+    "heading2",
+    "heading3",
+    "heading4",
+    "paragraph",
+    "list",
+    "table",
+    "image",
+    "lineBreak",
+    "thematicBreak",
+    "extension",
+]);
+
+const ROW_GROUP_TYPES: ReadonlySet<string> = new Set([
+    "tableHead",
+    "tableBody",
+    "tableFoot",
+]);
+
+const CELL_TYPES: ReadonlySet<string> = new Set([
+    "tableHeaderCell",
+    "tableDataCell",
+]);
+
+const BLOCK_TYPES: ReadonlySet<string> = new Set([
+    ...FLOW_BLOCK_TYPES,
+    "listItem",
+    ...ROW_GROUP_TYPES,
+    "tableRow",
+    ...CELL_TYPES,
+]);
+
+const RESERVED_INLINE_TYPES: ReadonlySet<string> = new Set([
+    "ref",
+    "footnoteRef",
+    "citation",
+]);
+
+const LIST_TYPES: ReadonlySet<string> = new Set([
+    "unordered",
+    "ordered",
+    "definition",
+]);
+
+const ORDERED_LIST_MARKERS: ReadonlySet<string> = new Set([
+    "decimal",
+    "decimal-parenthesis",
+    "lower-alpha",
+    "lower-alpha-parenthesis",
+    "upper-alpha",
+    "upper-alpha-parenthesis",
+    "lower-roman",
+    "lower-roman-parenthesis",
+    "upper-roman",
+    "upper-roman-parenthesis",
+    "hierarchical-decimal",
+]);
+
+const CELL_SCOPES: ReadonlySet<string> = new Set([
+    "row",
+    "col",
+    "rowgroup",
+    "colgroup",
+]);
+
+const MARK_TYPES: ReadonlySet<string> = new Set([
+    "italic",
+    "bold",
+    "code",
+    "link",
+]);
+
+const ID_PATTERN = /^[A-Za-z][A-Za-z0-9_-]*$/;
+const SCHEMA_VERSION_PATTERN = /^(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
+const BCP47_PATTERN = /^[A-Za-z]{1,8}(?:-[A-Za-z0-9]{1,8})*$/;
+const ISO_8601_PATTERN =
+    /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2}))?$/;
+const EXTENSION_NAME_PATTERN = /^[a-z0-9-]+$/;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isInteger(value: unknown): value is number {
+    return typeof value === "number" && Number.isInteger(value);
+}
+
+function escapePointerToken(token: string): string {
+    return token.replace(/~/g, "~0").replace(/\//g, "~1");
+}
+
+/** Append one JSON Pointer token to a path. */
+function at(path: string, token: string | number): string {
+    return `${path}/${escapePointerToken(String(token))}`;
+}
+
+class Validator {
+    private readonly issues: ValidationIssue[] = [];
+    private readonly ids = new Map<string, string>();
+    private readonly supportedMajor: number;
+    private readonly supportedMinor: number;
+    /** Minor of a valid, supported document version; `undefined` otherwise. */
+    private documentMinor: number | undefined;
+
+    constructor(options: ValidationOptions) {
+        this.supportedMajor = options.supportedMajor ?? 1;
+        this.supportedMinor = options.supportedMinor ?? 0;
+    }
+
+    private isNewerMinor(): boolean {
+        return this.documentMinor !== undefined && this.documentMinor > this.supportedMinor;
+    }
+
+    run(input: unknown): ValidationResult {
+        if (!isRecord(input)) {
+            // A non-object cannot carry any of the required envelope fields.
+            this.report("MISSING_SCHEMA_VERSION", "/schemaVersion", "A document must be a JSON object with `schemaVersion`, `meta`, and `root`.");
+            this.report("MISSING_META", "/meta", "A document must be a JSON object with `schemaVersion`, `meta`, and `root`.");
+            this.report("MISSING_ROOT", "/root", "A document must be a JSON object with `schemaVersion`, `meta`, and `root`.");
+            return this.result();
+        }
+
+        this.validateSchemaVersion(input.schemaVersion);
+        this.validateMeta(input.meta);
+        this.validateRoot(input.root);
+
+        return this.result();
+    }
+
+    private result(): ValidationResult {
+        return {
+            valid: !this.issues.some((issue) => issue.severity === "error"),
+            issues: this.issues,
+        };
+    }
+
+    private report(
+        code: string,
+        path: string,
+        message: string,
+        severity: ValidationSeverity = "error",
+    ): void {
+        this.issues.push({ code, severity, path, message });
+    }
+
+    private error(code: string, path: string, message: string): void {
+        this.report(code, path, message, "error");
+    }
+
+    private warn(code: string, path: string, message: string): void {
+        this.report(code, path, message, "warning");
+    }
+
+    private validateSchemaVersion(value: unknown): void {
+        if (value === undefined) {
+            this.error("MISSING_SCHEMA_VERSION", "/schemaVersion", "`schemaVersion` is required.");
+            return;
+        }
+        if (typeof value !== "string" || !SCHEMA_VERSION_PATTERN.test(value)) {
+            this.error("INVALID_SCHEMA_VERSION", "/schemaVersion", "`schemaVersion` must be a `MAJOR.MINOR` string with no leading zeros or patch component.");
+            return;
+        }
+
+        const match = SCHEMA_VERSION_PATTERN.exec(value);
+        const major = Number(match?.[1]);
+        const minor = Number(match?.[2]);
+
+        if (major !== this.supportedMajor) {
+            this.error("UNSUPPORTED_MAJOR", "/schemaVersion", `Schema major ${major} is not supported; this validator supports major ${this.supportedMajor}.`);
+            return;
+        }
+
+        this.documentMinor = minor;
+        if (minor > this.supportedMinor) {
+            this.warn("NEWER_MINOR_VERSION", "/schemaVersion", `Schema minor ${minor} is newer than the supported minor ${this.supportedMinor}; unknown fields are ignored.`);
+        }
+    }
+
+    private validateMeta(meta: unknown): void {
+        if (!isRecord(meta)) {
+            this.error("MISSING_META", "/meta", "`meta` is required and must be an object.");
+            return;
+        }
+
+        const title = meta.title;
+        if (title === undefined || title === null || typeof title !== "string") {
+            this.error("MISSING_TITLE", "/meta/title", "`meta.title` is required and must be a string.");
+        } else if (title.trim() === "") {
+            this.error("EMPTY_TITLE", "/meta/title", "`meta.title` must not be empty after normalization.");
+        }
+
+        this.validateOptionalString(meta, "subtitle");
+        this.validateOptionalString(meta, "date");
+        this.validateOptionalString(meta, "lang");
+        this.validateOptionalString(meta, "filename");
+
+        if (meta.authors !== undefined && (!Array.isArray(meta.authors) || meta.authors.some((author) => typeof author !== "string"))) {
+            this.error("INVALID_META_FIELD", "/meta/authors", "`meta.authors` must be an array of strings.");
+        }
+        if (meta.keywords !== undefined && (!Array.isArray(meta.keywords) || meta.keywords.some((keyword) => typeof keyword !== "string"))) {
+            this.error("INVALID_META_FIELD", "/meta/keywords", "`meta.keywords` must be an array of strings.");
+        }
+        if (typeof meta.date === "string" && !ISO_8601_PATTERN.test(meta.date)) {
+            this.error("INVALID_META_FIELD", "/meta/date", "`meta.date` must be an ISO 8601 date or date-time.");
+        }
+        if (typeof meta.lang === "string" && !BCP47_PATTERN.test(meta.lang)) {
+            this.error("INVALID_META_FIELD", "/meta/lang", "`meta.lang` must be a BCP 47 language tag.");
+        }
+    }
+
+    private validateOptionalString(meta: Record<string, unknown>, field: string): void {
+        const value = meta[field];
+        if (value !== undefined && typeof value !== "string") {
+            this.error("INVALID_META_FIELD", at("/meta", field), `\`meta.${field}\` must be a string.`);
+        }
+    }
+
+    private validateRoot(root: unknown): void {
+        if (!Array.isArray(root)) {
+            this.error("MISSING_ROOT", "/root", "`root` is required and must be an array.");
+            return;
+        }
+        if (root.length === 0) {
+            this.warn("EMPTY_ROOT", "/root", "`root` is empty; the document has no content.");
+            return;
+        }
+
+        root.forEach((node, index) => {
+            this.validateFlowChild(node, at("/root", index), "INVALID_ROOT_NODE", "INVALID_ROOT_NODE");
+        });
+    }
+
+    /**
+     * Validate a node that appears in a flow position (the document root or
+     * the contents of a flow container).
+     */
+    private validateFlowChild(
+        node: unknown,
+        path: string,
+        invalidNodeCode: string,
+        inlineCode: string,
+    ): void {
+        if (!isRecord(node) || typeof node.type !== "string") {
+            this.error(invalidNodeCode, path, "Expected a block node object with a string `type`.");
+            return;
+        }
+
+        const type = node.type;
+        if (type === "text" || RESERVED_INLINE_TYPES.has(type)) {
+            this.error(inlineCode, path, `Inline node \`${type}\` cannot appear in a block position.`);
+            return;
+        }
+        if (!BLOCK_TYPES.has(type)) {
+            this.error("UNKNOWN_NODE_TYPE", path, `Unknown block node type \`${type}\`.`);
+            return;
+        }
+        if (!FLOW_BLOCK_TYPES.has(type)) {
+            this.error("INVALID_NODE_POSITION", path, `Restricted node \`${type}\` cannot appear in the flow.`);
+            return;
+        }
+
+        this.validateBlock(node, path);
+    }
+
+    private validateBlock(node: Record<string, unknown>, path: string): void {
+        const config = this.validateCommonBlock(node, path);
+        const type = node.type as string;
+
+        switch (type) {
+            case "section":
+            case "abstract":
+                this.validateFlowContents(node.contents, at(path, "contents"));
+                break;
+
+            case "blockquote":
+                this.validateFlowContents(node.contents, at(path, "contents"));
+                if (config?.attribution !== undefined && typeof config.attribution !== "string") {
+                    this.error("INVALID_CONFIG", at(at(path, "config"), "attribution"), "`config.attribution` must be a string.");
+                }
+                break;
+
+            case "figure":
+                this.validateFlowContents(node.contents, at(path, "contents"));
+                this.validateOptionalInlineArray(node.caption, at(path, "caption"));
+                this.validateLabelAndNumbered(config, path);
+                break;
+
+            case "heading1":
+            case "heading2":
+            case "heading3":
+            case "heading4":
+                this.validateInlineArray(node.contents, at(path, "contents"), true);
+                if (config?.numbered !== undefined && typeof config.numbered !== "boolean") {
+                    this.error("INVALID_CONFIG", at(at(path, "config"), "numbered"), "`config.numbered` must be a boolean.");
+                }
+                break;
+
+            case "paragraph":
+                this.validateInlineArray(node.contents, at(path, "contents"), false);
+                break;
+
+            case "list":
+                this.validateList(node, path, config);
+                break;
+
+            case "table":
+                this.validateTable(node, path, config);
+                break;
+
+            case "image":
+                this.validateImage(node, path, config);
+                break;
+
+            case "lineBreak":
+                if (config?.count !== undefined && !(isInteger(config.count) && config.count >= 1)) {
+                    this.error("INVALID_CONFIG", at(at(path, "config"), "count"), "`config.count` must be an integer greater than or equal to 1.");
+                }
+                break;
+
+            case "thematicBreak":
+                break;
+
+            case "extension":
+                this.validateExtension(node, path);
+                break;
+        }
+    }
+
+    private validateCommonBlock(
+        node: Record<string, unknown>,
+        path: string,
+    ): Record<string, unknown> | undefined {
+        if (node.id !== undefined) {
+            if (typeof node.id !== "string" || !ID_PATTERN.test(node.id)) {
+                this.error("INVALID_ID", at(path, "id"), "`id` must match `[A-Za-z][A-Za-z0-9_-]*`.");
+            } else {
+                const firstPath = this.ids.get(node.id);
+                if (firstPath !== undefined) {
+                    this.error("DUPLICATE_ID", at(path, "id"), `Duplicate id \`${node.id}\`; first declared at \`${firstPath}\`.`);
+                } else {
+                    this.ids.set(node.id, at(path, "id"));
+                }
+            }
+        }
+
+        if (node.config === undefined) {
+            return undefined;
+        }
+        if (!isRecord(node.config)) {
+            this.error("INVALID_CONFIG", at(path, "config"), "`config` must be an object.");
+            return undefined;
+        }
+        if (node.config.screenOnly !== undefined && typeof node.config.screenOnly !== "boolean") {
+            this.error("INVALID_CONFIG", at(at(path, "config"), "screenOnly"), "`config.screenOnly` must be a boolean.");
+        }
+        return node.config;
+    }
+
+    private validateFlowContents(contents: unknown, path: string): void {
+        if (!Array.isArray(contents)) {
+            this.error("MISSING_CONTENTS", path, "`contents` is required and must be an array.");
+            return;
+        }
+        if (contents.length === 0) {
+            this.error("EMPTY_CONTAINER", path, "`contents` must contain at least one block node.");
+            return;
+        }
+        contents.forEach((child, index) => {
+            this.validateFlowChild(child, at(path, index), "UNKNOWN_NODE_TYPE", "INVALID_NODE_POSITION");
+        });
+    }
+
+    private validateOptionalInlineArray(value: unknown, path: string): void {
+        if (value === undefined) {
+            return;
+        }
+        if (!Array.isArray(value)) {
+            this.error("INVALID_FIELD", path, "Expected an array of inline nodes.");
+            return;
+        }
+        value.forEach((child, index) => this.validateInline(child, at(path, index)));
+    }
+
+    private validateInlineArray(value: unknown, path: string, nonEmpty: boolean): void {
+        if (!Array.isArray(value)) {
+            this.error("MISSING_CONTENTS", path, "`contents` is required and must be an array.");
+            return;
+        }
+        if (nonEmpty && value.length === 0) {
+            this.error("MISSING_CONTENTS", path, "`contents` must contain at least one inline node.");
+            return;
+        }
+        value.forEach((child, index) => this.validateInline(child, at(path, index)));
+    }
+
+    private validateInline(node: unknown, path: string): void {
+        if (!isRecord(node) || typeof node.type !== "string") {
+            this.error("INVALID_INLINE_CONTENT", path, "Expected an inline node object with a string `type`.");
+            return;
+        }
+
+        const type = node.type;
+        if (BLOCK_TYPES.has(type)) {
+            this.error("INVALID_INLINE_CONTENT", path, `Block node \`${type}\` cannot appear in an inline position.`);
+            return;
+        }
+        if (type !== "text") {
+            this.error("UNKNOWN_INLINE_TYPE", path, `Unknown inline node type \`${type}\`.`);
+            return;
+        }
+
+        if (typeof node.value !== "string") {
+            this.error("MISSING_TEXT_VALUE", at(path, "value"), "A `text` node requires a string `value`.");
+        }
+
+        const marks = node.marks;
+        if (marks === undefined) {
+            return;
+        }
+        if (!Array.isArray(marks)) {
+            this.error("INVALID_MARKS", at(path, "marks"), "`marks` must be an array of mark objects.");
+            return;
+        }
+        marks.forEach((mark, index) => this.validateMark(mark, at(at(path, "marks"), index)));
+    }
+
+    private validateMark(mark: unknown, path: string): void {
+        if (!isRecord(mark) || typeof mark.type !== "string") {
+            this.error("INVALID_MARKS", path, "A mark must be an object with a string `type`.");
+            return;
+        }
+        if (!MARK_TYPES.has(mark.type)) {
+            // A mark added by a newer minor is ignorable when the document
+            // declares that newer minor (04-marks.md §1).
+            if (!this.isNewerMinor()) {
+                this.error("UNKNOWN_MARK_TYPE", at(path, "type"), `Unknown mark type \`${mark.type}\`.`);
+            }
+            return;
+        }
+        if (mark.type === "link") {
+            if (mark.href === undefined) {
+                this.error("MISSING_LINK_HREF", path, "A `link` mark requires an `href`.");
+            } else if (typeof mark.href !== "string" || mark.href.length === 0) {
+                this.error("INVALID_LINK_HREF", at(path, "href"), "`href` must be a non-empty string.");
+            }
+        }
+    }
+
+    private validateLabelAndNumbered(config: Record<string, unknown> | undefined, path: string): void {
+        if (config?.label !== undefined && typeof config.label !== "string") {
+            this.error("INVALID_CONFIG", at(at(path, "config"), "label"), "`config.label` must be a string.");
+        }
+        if (config?.numbered !== undefined && typeof config.numbered !== "boolean") {
+            this.error("INVALID_CONFIG", at(at(path, "config"), "numbered"), "`config.numbered` must be a boolean.");
+        }
+    }
+
+    private validateList(
+        node: Record<string, unknown>,
+        path: string,
+        config: Record<string, unknown> | undefined,
+    ): void {
+        const contentsPath = at(path, "contents");
+        const contents = node.contents;
+        if (!Array.isArray(contents)) {
+            this.error("MISSING_CONTENTS", contentsPath, "`contents` is required and must be an array.");
+        } else if (contents.length === 0) {
+            this.error("EMPTY_CONTAINER", contentsPath, "A `list` must contain at least one `listItem`.");
+        } else {
+            contents.forEach((child, index) => {
+                const childPath = at(contentsPath, index);
+                if (!isRecord(child) || typeof child.type !== "string") {
+                    this.error("UNKNOWN_NODE_TYPE", childPath, "Expected a `listItem` node.");
+                } else if (child.type === "listItem") {
+                    this.validateListItem(child, childPath);
+                } else if (BLOCK_TYPES.has(child.type) || child.type === "text" || RESERVED_INLINE_TYPES.has(child.type)) {
+                    this.error("INVALID_NODE_POSITION", childPath, "Only `listItem` nodes may appear in `list.contents`.");
+                } else {
+                    this.error("UNKNOWN_NODE_TYPE", childPath, `Unknown block node type \`${child.type}\`.`);
+                }
+            });
+        }
+
+        const listType = node.listType;
+        const ordered = listType === "ordered";
+        if (typeof listType !== "string" || !LIST_TYPES.has(listType)) {
+            this.error("INVALID_LIST_TYPE", at(path, "listType"), "`listType` must be `unordered`, `ordered`, or `definition`.");
+        }
+
+        if (config?.start !== undefined && !(isInteger(config.start) && config.start >= 0)) {
+            this.error("INVALID_LIST_START", at(at(path, "config"), "start"), "`config.start` must be an integer greater than or equal to 0.");
+        }
+
+        if (config?.marker !== undefined) {
+            if (!ordered) {
+                this.error("INVALID_LIST_MARKER", at(at(path, "config"), "marker"), "`config.marker` is only meaningful on an ordered list.");
+            } else if (typeof config.marker !== "string" || !ORDERED_LIST_MARKERS.has(config.marker)) {
+                this.error("INVALID_LIST_MARKER", at(at(path, "config"), "marker"), "`config.marker` is not one of the defined ordered-list markers.");
+            }
+        }
+    }
+
+    private validateListItem(node: Record<string, unknown>, path: string): void {
+        this.validateCommonBlock(node, path);
+
+        const contentsPath = at(path, "contents");
+        const contents = node.contents;
+        if (!Array.isArray(contents)) {
+            this.error("MISSING_CONTENTS", contentsPath, "`contents` is required and must be an array.");
+            return;
+        }
+
+        let seenNestedList = false;
+        let hasText = false;
+        let text = "";
+
+        contents.forEach((child, index) => {
+            const childPath = at(contentsPath, index);
+            if (!isRecord(child) || typeof child.type !== "string") {
+                this.error("INVALID_ITEM_CONTENT", childPath, "Expected inline content or a single nested `list`.");
+                return;
+            }
+
+            if (child.type === "list") {
+                if (seenNestedList) {
+                    this.error("INVALID_ITEM_CONTENT", childPath, "A `listItem` may contain at most one nested `list`.");
+                    return;
+                }
+                seenNestedList = true;
+                this.validateBlock(child, childPath);
+                return;
+            }
+
+            if (child.type === "text" || RESERVED_INLINE_TYPES.has(child.type)) {
+                if (seenNestedList) {
+                    this.error("INVALID_ITEM_CONTENT", childPath, "Inline content must precede the nested `list`.");
+                    return;
+                }
+                if (child.type === "text") {
+                    hasText = true;
+                    if (typeof child.value === "string") {
+                        text += child.value;
+                    }
+                }
+                this.validateInline(child, childPath);
+                return;
+            }
+
+            if (BLOCK_TYPES.has(child.type)) {
+                this.error("INVALID_ITEM_CONTENT", childPath, `Block node \`${child.type}\` is not allowed inside a \`listItem\`.`);
+                return;
+            }
+
+            this.error("UNKNOWN_INLINE_TYPE", childPath, `Unknown inline node type \`${child.type}\`.`);
+        });
+
+        if (!hasText || text.trim() === "") {
+            this.error("INVALID_ITEM_CONTENT", contentsPath, "A `listItem` must contain non-whitespace text.");
+        }
+    }
+
+    private validateTable(
+        node: Record<string, unknown>,
+        path: string,
+        config: Record<string, unknown> | undefined,
+    ): void {
+        const contentsPath = at(path, "contents");
+        const contents = node.contents;
+        if (!Array.isArray(contents)) {
+            this.error("MISSING_CONTENTS", contentsPath, "`contents` is required and must be an array of row groups.");
+        } else if (contents.length === 0) {
+            this.error("INVALID_TABLE_STRUCTURE", contentsPath, "A `table` must contain at least one `tableBody`.");
+        } else {
+            let headCount = 0;
+            let bodyCount = 0;
+            let footCount = 0;
+
+            contents.forEach((child, index) => {
+                const childPath = at(contentsPath, index);
+                if (!isRecord(child) || typeof child.type !== "string" || !ROW_GROUP_TYPES.has(child.type)) {
+                    this.error("INVALID_TABLE_STRUCTURE", childPath, "A `table` may contain only `tableHead`, `tableBody`, and `tableFoot` row groups.");
+                    return;
+                }
+
+                const type = child.type;
+                if (type === "tableHead") {
+                    headCount += 1;
+                    if (index !== 0) {
+                        this.error("INVALID_TABLE_STRUCTURE", childPath, "`tableHead` must be the first row group.");
+                    }
+                } else if (type === "tableBody") {
+                    bodyCount += 1;
+                } else {
+                    footCount += 1;
+                    if (index !== contents.length - 1) {
+                        this.error("INVALID_TABLE_STRUCTURE", childPath, "`tableFoot` must be the last row group.");
+                    }
+                }
+
+                this.validateRowGroup(child, childPath);
+            });
+
+            if (bodyCount === 0) {
+                this.error("INVALID_TABLE_STRUCTURE", contentsPath, "A `table` must contain at least one `tableBody`.");
+            }
+            if (headCount > 1) {
+                this.error("INVALID_TABLE_STRUCTURE", contentsPath, "A `table` may contain at most one `tableHead`.");
+            }
+            if (footCount > 1) {
+                this.error("INVALID_TABLE_STRUCTURE", contentsPath, "A `table` may contain at most one `tableFoot`.");
+            }
+        }
+
+        this.validateOptionalInlineArray(node.caption, at(path, "caption"));
+        this.validateLabelAndNumbered(config, path);
+    }
+
+    private validateRowGroup(node: Record<string, unknown>, path: string): void {
+        this.validateCommonBlock(node, path);
+
+        const contentsPath = at(path, "contents");
+        const contents = node.contents;
+        if (!Array.isArray(contents) || contents.length === 0) {
+            this.error("INVALID_TABLE_STRUCTURE", contentsPath, "A row group must contain at least one `tableRow`.");
+            return;
+        }
+
+        contents.forEach((row, index) => {
+            const rowPath = at(contentsPath, index);
+            if (!isRecord(row) || row.type !== "tableRow") {
+                this.error("INVALID_TABLE_STRUCTURE", rowPath, "A row group may contain only `tableRow` nodes.");
+                return;
+            }
+            this.validateTableRow(row, rowPath);
+        });
+    }
+
+    private validateTableRow(node: Record<string, unknown>, path: string): void {
+        this.validateCommonBlock(node, path);
+
+        const contentsPath = at(path, "contents");
+        const contents = node.contents;
+        if (!Array.isArray(contents) || contents.length === 0) {
+            this.error("INVALID_TABLE_STRUCTURE", contentsPath, "A `tableRow` must contain at least one cell.");
+            return;
+        }
+
+        contents.forEach((cell, index) => {
+            const cellPath = at(contentsPath, index);
+            if (!isRecord(cell) || typeof cell.type !== "string" || !CELL_TYPES.has(cell.type)) {
+                this.error("INVALID_TABLE_STRUCTURE", cellPath, "A `tableRow` may contain only `tableHeaderCell` and `tableDataCell` nodes.");
+                return;
+            }
+            this.validateCell(cell, cellPath);
+        });
+    }
+
+    private validateCell(node: Record<string, unknown>, path: string): void {
+        const config = this.validateCommonBlock(node, path);
+        this.validateInlineArray(node.contents, at(path, "contents"), false);
+
+        if (config?.scope !== undefined) {
+            if (node.type !== "tableHeaderCell") {
+                this.error("INVALID_CONFIG", at(at(path, "config"), "scope"), "`config.scope` is only meaningful on `tableHeaderCell`.");
+            } else if (typeof config.scope !== "string" || !CELL_SCOPES.has(config.scope)) {
+                this.error("INVALID_CONFIG", at(at(path, "config"), "scope"), "`config.scope` must be `row`, `col`, `rowgroup`, or `colgroup`.");
+            }
+        }
+
+        for (const span of ["colspan", "rowspan"] as const) {
+            const value = config?.[span];
+            if (value !== undefined && !(isInteger(value) && value >= 1)) {
+                this.error("INVALID_CELL_SPAN", at(at(path, "config"), span), `\`config.${span}\` must be an integer greater than or equal to 1.`);
+            }
+        }
+    }
+
+    private validateImage(
+        node: Record<string, unknown>,
+        path: string,
+        config: Record<string, unknown> | undefined,
+    ): void {
+        if (typeof node.src !== "string" || node.src.length === 0) {
+            this.error("INVALID_IMAGE_SRC", at(path, "src"), "An `image` requires a non-empty string `src`.");
+        }
+        if (node.alt !== undefined && typeof node.alt !== "string") {
+            this.error("INVALID_FIELD", at(path, "alt"), "`alt` must be a string.");
+        }
+        if (config?.width !== undefined) {
+            const width = config.width;
+            if (typeof width !== "number" || !(width > 0 && width <= 1)) {
+                this.error("INVALID_IMAGE_WIDTH", at(at(path, "config"), "width"), "`config.width` must be a number greater than 0 and at most 1.");
+            }
+        }
+    }
+
+    private validateExtension(node: Record<string, unknown>, path: string): void {
+        const namespace = node.namespace;
+        const name = node.name;
+
+        if (typeof namespace !== "string" || !EXTENSION_NAME_PATTERN.test(namespace)) {
+            this.error("INVALID_EXT", at(path, "namespace"), "`namespace` must be a non-empty lowercase ASCII string matching `[a-z0-9-]+`.");
+        }
+        if (typeof name !== "string" || !EXTENSION_NAME_PATTERN.test(name)) {
+            this.error("INVALID_EXT", at(path, "name"), "`name` must be a non-empty lowercase ASCII string matching `[a-z0-9-]+`.");
+        }
+    }
+}
+
+/** Validate an untrusted value against HTDC Schema 1.0. */
+export function validateDocument(
+    input: unknown,
+    options: ValidationOptions = {},
+): ValidationResult {
+    return new Validator(options).run(input);
+}
