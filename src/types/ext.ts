@@ -1,6 +1,6 @@
 /** The namespaced extension node defined by `06-extensions.md`. */
-export interface HTDCExtNode {
-    type: "ext";
+export interface HTDCExtensionNode {
+    type: "extension";
     /** Lowercase ASCII namespace matching `[a-z0-9-]+`. */
     namespace: string;
     /** Lowercase ASCII extension name matching `[a-z0-9-]+`. */

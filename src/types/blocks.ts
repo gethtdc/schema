@@ -1,4 +1,4 @@
-import type { HTDCExtNode } from "./ext";
+import type { HTDCExtensionNode } from "./ext";
 import type { HTDCInlineNode } from "./inlines";
 
 /** Options shared by every block node. Unknown keys are ignored. */
@@ -54,11 +54,11 @@ export interface HTDCFigureNode extends HTDCBlockNodeBase {
     config?: HTDCFigureConfig;
 }
 
-export type HTDCHeadingType = "h1" | "h2" | "h3" | "h4";
+export type HTDCHeadingType = "heading1" | "heading2" | "heading3" | "heading4";
 
 export interface HTDCHeadingConfig extends HTDCNodeConfig {
     /** Whether the heading participates in automatic numbering. */
-    enum?: boolean;
+    numbered?: boolean;
 }
 
 /** A structural heading, level 1 (highest) through 4 (lowest). */
@@ -70,12 +70,12 @@ export interface HTDCHeadingNode extends HTDCBlockNodeBase {
 
 /** A block of continuous text. */
 export interface HTDCParagraphNode extends HTDCBlockNodeBase {
-    type: "p";
+    type: "paragraph";
     contents: HTDCInlineNode[];
     config?: HTDCNodeConfig;
 }
 
-export type HTDCListType = "ul" | "ol" | "dl";
+export type HTDCListType = "unordered" | "ordered" | "definition";
 
 /** Ordered markers defined by `02-blocks.md` §5.3. */
 export type HTDCOrderedListMarker =
@@ -94,7 +94,7 @@ export type HTDCOrderedListMarker =
 export interface HTDCListConfig extends HTDCNodeConfig {
     /** Counter start for ordered lists. Default `1`. */
     start?: number;
-    /** Ordered marker; only meaningful when `listType` is `"ol"`. */
+    /** Ordered marker; only meaningful when `listType` is `"ordered"`. */
     marker?: HTDCOrderedListMarker;
 }
 
@@ -102,13 +102,13 @@ export interface HTDCListConfig extends HTDCNodeConfig {
 export interface HTDCListNode extends HTDCBlockNodeBase {
     type: "list";
     listType: HTDCListType;
-    contents: HTDCItemNode[];
+    contents: HTDCListItemNode[];
     config?: HTDCListConfig;
 }
 
 /** A single entry in a list. Restricted to `list.contents`. */
-export interface HTDCItemNode extends HTDCBlockNodeBase {
-    type: "item";
+export interface HTDCListItemNode extends HTDCBlockNodeBase {
+    type: "listItem";
     /** Inline content, optionally followed by one nested list. */
     contents: Array<HTDCInlineNode | HTDCListNode>;
     config?: HTDCNodeConfig;
@@ -124,7 +124,7 @@ export interface HTDCTableConfig extends HTDCNodeConfig {
 export type HTDCTableCellScope = "row" | "col" | "rowgroup" | "colgroup";
 
 export interface HTDCTableCellConfig extends HTDCNodeConfig {
-    /** Header scope; meaningful only on `th`. */
+    /** Header scope; meaningful only on `tableHeaderCell`. */
     scope?: HTDCTableCellScope;
     /** Number of columns the cell occupies. Integer ≥ 1. Default `1`. */
     colspan?: number;
@@ -142,19 +142,19 @@ export interface HTDCTableNode extends HTDCBlockNodeBase {
 
 /** A header row group. Restricted to `table.contents`. */
 export interface HTDCTableHeadNode extends HTDCBlockNodeBase {
-    type: "thead";
+    type: "tableHead";
     contents: HTDCTableRowNode[];
 }
 
 /** A body row group. Restricted to `table.contents`. */
 export interface HTDCTableBodyNode extends HTDCBlockNodeBase {
-    type: "tbody";
+    type: "tableBody";
     contents: HTDCTableRowNode[];
 }
 
 /** A footer row group. Restricted to `table.contents`. */
 export interface HTDCTableFootNode extends HTDCBlockNodeBase {
-    type: "tfoot";
+    type: "tableFoot";
     contents: HTDCTableRowNode[];
 }
 
@@ -165,25 +165,25 @@ export type HTDCTableSectionNode =
 
 /** A table row. Restricted to a row group's `contents`. */
 export interface HTDCTableRowNode extends HTDCBlockNodeBase {
-    type: "tr";
+    type: "tableRow";
     contents: HTDCTableCellNode[];
 }
 
-/** A header cell. Restricted to `tr.contents`. */
-export interface HTDCHeaderCellNode extends HTDCBlockNodeBase {
-    type: "th";
+/** A header cell. Restricted to `tableRow.contents`. */
+export interface HTDCTableHeaderCellNode extends HTDCBlockNodeBase {
+    type: "tableHeaderCell";
     contents: HTDCInlineNode[];
     config?: HTDCTableCellConfig;
 }
 
-/** A data cell. Restricted to `tr.contents`. */
-export interface HTDCDataCellNode extends HTDCBlockNodeBase {
-    type: "td";
+/** A data cell. Restricted to `tableRow.contents`. */
+export interface HTDCTableDataCellNode extends HTDCBlockNodeBase {
+    type: "tableDataCell";
     contents: HTDCInlineNode[];
     config?: HTDCTableCellConfig;
 }
 
-export type HTDCTableCellNode = HTDCHeaderCellNode | HTDCDataCellNode;
+export type HTDCTableCellNode = HTDCTableHeaderCellNode | HTDCTableDataCellNode;
 
 export interface HTDCImageConfig extends HTDCNodeConfig {
     /** Width as a fraction of the text column: greater than 0 and at most 1. */
@@ -192,7 +192,7 @@ export interface HTDCImageConfig extends HTDCNodeConfig {
 
 /** An image interspersed in the flow. */
 export interface HTDCImageNode extends HTDCBlockNodeBase {
-    type: "img";
+    type: "image";
     src: string;
     alt?: string;
     config?: HTDCImageConfig;
@@ -204,8 +204,8 @@ export interface HTDCBreakConfig extends HTDCNodeConfig {
 }
 
 /** An explicit line break. */
-export interface HTDCBreakNode extends HTDCBlockNodeBase {
-    type: "br";
+export interface HTDCLineBreakNode extends HTDCBlockNodeBase {
+    type: "lineBreak";
     config?: HTDCBreakConfig;
 }
 
@@ -223,15 +223,15 @@ export type HTDCBlockNode =
     | HTDCHeadingNode
     | HTDCParagraphNode
     | HTDCListNode
-    | HTDCItemNode
+    | HTDCListItemNode
     | HTDCTableNode
     | HTDCTableSectionNode
     | HTDCTableRowNode
     | HTDCTableCellNode
     | HTDCImageNode
-    | HTDCBreakNode
+    | HTDCLineBreakNode
     | HTDCThematicBreakNode
-    | HTDCExtNode;
+    | HTDCExtensionNode;
 
 export type HTDCASTNode = HTDCBlockNode | HTDCInlineNode;
 
