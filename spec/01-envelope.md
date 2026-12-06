@@ -114,7 +114,7 @@ Renderers MAY use it as the default output filename when the user has not specif
 
 **Any block node type is legal at the top level**. `section` is not required and is not privileged: a document whose `root` is `[{ "type":"heading1", … }, { "type": "paragraph", … }]` is as valid as one wrapped in a `section`. The choice is stylistic and belongs to the producer.
 
-Block nodes in `root` MUST NOT be nested arbitrarily deep without structure: a producer SHOULD wrap long sequences of blocks in `section` nodes, because sections are what renderers use for page-level decisions (starting a new page, numbering, running headers). A flat `root` with fifty paragraphs is valid but will render as one undifferentiated flow.
+Block nodes in `root` MUST NOT be nested arbitrarily deep without structure: a producer SHOULD wrap long sequences of blocks in `section` nodes, because sections are what renderers use for page-level decisions (page breaks and page numbering, as specified in `02-blocks.md` §2.1.1). A flat `root` with fifty paragraphs is valid but will render as one undifferentiated flow.
 
 The set of legal block node types at the top level is exactly the set specified in `02-blocks.md`. A `root` containing an inline node, a mark, or an unrecognized `type` is invalid.
 

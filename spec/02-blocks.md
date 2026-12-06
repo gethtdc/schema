@@ -14,6 +14,8 @@ Version 1.0 defines lists as `list` nodes carrying a required `listType`, with e
 
 Version 1.0 defines tables with the HTML table structure: a `table` contains row groups, a row group contains rows, and a row contains header or data cells.
 
+Version 1.0 defines section pagination: a section may declare where its page begins and how its pages are numbered.
+
 ## 1. Common node shape
 
 Every block node is a JSON object with the following fields:
@@ -80,12 +82,18 @@ Container nodes hold other block nodes in their `contents`. Their `contents` arr
 
 ### 2.1 `section`
 
-A grouping of blocks. Sections are what renderers use for page-level decisions (starting a new page, running headers, numbering scopes) and what `ref` nodes target when referring to "the section on X."
+A grouping of blocks. Sections are what renderers use for page-level decisions—where a page begins and how pages are numbered—and what `ref` nodes target when referring to "the section on X."
 
 ```json
 {
   "type": "section",
   "id": "intro",
+  "config": {
+    "pagination": {
+      "break": "newPage",
+      "numbering": { "format": "decimal", "start": 1 }
+    }
+  },
   "contents": [
     { "type": "heading1", "contents": [{ "type": "text", "value": "Introduction" }] },
     { "type": "paragraph", "contents": [{ "type": "text", "value": "…" }] }
@@ -93,13 +101,56 @@ A grouping of blocks. Sections are what renderers use for page-level decisions (
 }
 ```
 
-| Field      | Required | Notes                                |
-|------------|----------|--------------------------------------|
-| `contents` | Yes      | Array of flow block nodes, non-empty |
+| Field               | Required | Notes                              |
+|---------------------|----------|------------------------------------|
+| `contents`          | Yes      | Array of flow block nodes, non-empty |
+| `config.pagination` | No       | Section pagination; see §2.1.1     |
+| `config.screenOnly` | No       | Boolean; see §1                    |
 
-`section` has no config fields in version 1.0. A section's heading is simply its first child if that child is a heading; renderers MAY use that heading for numbering and page-break decisions, but the schema does not require it. A section without a leading heading is valid.
+A section's heading is simply its first child if that child is a heading; renderers MAY use that heading for numbering and page-break decisions, but the schema does not require it. A section without a leading heading is valid.
 
 Sections may nest. Nesting depth is not limited by this specification, but producers SHOULD NOT nest sections more than six levels deep.
+
+#### 2.1.1 Section pagination
+
+`config.pagination` is the only place in the document model where page breaks and page numbering are defined. It is OPTIONAL. A section without `config.pagination` declares no page break of its own and leaves the page-numbering state unchanged; its content simply follows the preceding content.
+
+| Field                                 | Type      | Default                          | Purpose                                                                              |
+|---------------------------------------|-----------|----------------------------------|--------------------------------------------------------------------------------------|
+| `config.pagination.break`             | `string`  | `"continuous"`                   | How the section begins: `"continuous"`, `"newPage"`, `"oddPage"`, or `"evenPage"`     |
+| `config.pagination.numbering`         | `object`  | Inherited                        | Page-number state for this section                                                   |
+| `config.pagination.numbering.format`  | `string`  | Inherited; `"decimal"` initially | `"decimal"`, `"lower-alpha"`, `"upper-alpha"`, `"lower-roman"`, or `"upper-roman"`   |
+| `config.pagination.numbering.start`   | `integer` | Continues                        | Integer ≥ 1; restart the page counter at this value                                   |
+| `config.pagination.numbering.include` | `boolean` | Inherited; `true` initially      | Whether page numbers are displayed on this section's pages                            |
+
+A `config.pagination` object with no fields is valid and has no effect. Unknown fields inside `config.pagination` are ignored, as everywhere inside `config`.
+
+**Breaks.** `config.pagination.break` describes how the section begins relative to the content before it:
+
+| Value        | Meaning                                                                                        |
+|--------------|------------------------------------------------------------------------------------------------|
+| `continuous` | The section begins on the current page. The renderer may still break at a natural boundary.    |
+| `newPage`    | The section begins on a new page.                                                              |
+| `oddPage`    | The section begins on the next odd-numbered physical page; a blank page is inserted if needed. |
+| `evenPage`   | The section begins on the next even-numbered physical page; a blank page is inserted if needed. |
+
+Odd and even breaks refer to the physical page position, counted from the first page of the rendered document, not to the displayed page number; a numbering restart therefore does not change which pages are odd or even. For the first section of a document, `break` has no effect because there is no preceding content, so a leading `newPage` never creates a blank first page.
+
+**Numbering.** Page numbering has two independent state variables: the counter value of the section's first page and the display format. A renderer resolves them in document order.
+
+- `numbering.start` sets the counter for this section's first page. On the first section it starts numbering; on any later section it restarts numbering. If it is absent, the counter continues from the preceding section.
+- `numbering.format` changes only how the counter is displayed. Changing the format does not restart the counter. Roman and alphabetic formats are presentations of the same integer counter.
+- `numbering.include` controls whether page numbers are displayed on pages belonging to this section. When it is `false`, the numbers are suppressed but the counter still advances, so a later section that re-enables display continues from the correct value.
+
+For the first section of a document, the initial state is a counter of `1`, format `"decimal"`, and `include` set to `true`. Each field that a later section omits is inherited from the preceding section. Changing `numbering.include` or `numbering.format` therefore affects later sections until they override it, while each `numbering.start` restarts the counter.
+
+Page numbers are computed at render time and are never stored in the AST. A producer MUST NOT write a rendered page number into `contents`.
+
+**Nesting.** Sections may nest. Pagination is resolved in document order: a nested section's `config.pagination` takes effect where that section begins, and its state is inherited by sections that follow it, whether they are siblings or descendants. "The preceding section" means the closest section that begins earlier in document order.
+
+**No sections.** A document whose flow contains no `section` nodes has no schema-defined pagination. The style profile chooses page breaks, and page numbering, if any, begins at `1` in decimal format.
+
+**Pagination versus page geometry.** Pagination records author intent about page boundaries and page numbers. Page size, margins, column layout, and the placement of page numbers in a running header or footer remain style-profile concerns. A style profile MAY realize a break differently in a given medium, but it MUST NOT silently change the requested page-number value or format.
 
 ### 2.2 `abstract`
 
@@ -199,7 +250,7 @@ Numbering is not text content. Producers MUST NOT store rendered heading numbers
 
 ### 3.2 Page-break behavior
 
-The schema does not define page breaks. A style profile may require, for example, that a level 1 heading begin on a new page. Such rules belong to the style profile, not to the document model.
+Headings do not define page breaks. Page breaks are defined at section boundaries through `section.config.pagination` (§2.1.1). A style profile may additionally require, for example, that a level 1 heading begin on a new page, but such rules are presentation and do not change the document model.
 
 ## 4. Paragraphs
 
@@ -512,6 +563,7 @@ The following error codes are produced during block validation. They are part of
 | `INVALID_ITEM_CONTENT`   | A `listItem` contains disallowed block content                 |
 | `INVALID_TABLE_STRUCTURE` | A table, row group, or row has an invalid shape or order   |
 | `INVALID_CELL_SPAN`      | `config.colspan` or `config.rowspan` is not an integer ≥ 1  |
+| `INVALID_PAGINATION`     | `config.pagination` is not an object, or one of its fields has an invalid type or value |
 | `INVALID_IMAGE_SRC`      | An `image` has a missing or empty `src`                       |
 | `INVALID_IMAGE_WIDTH`    | `config.width` is not a number in `(0, 1]`                  |
 | `INVALID_CONFIG`         | A known config field has the wrong type or value            |
@@ -522,7 +574,8 @@ The following error codes are produced during block validation. They are part of
 - Inline content and marks inside block nodes → `03-inlines.md`, `04-marks.md`
 - The resolution of references and numbering → `05-references.md`
 - Extension details → `06-extensions.md`
-- Visual rules: fonts, spacing, page geometry, page breaks, and marker glyphs for unordered lists → style profiles
+- Page breaks and page numbering are defined per section → §2.1.1
+- Visual rules: fonts, spacing, page geometry, and marker glyphs for unordered lists → style profiles
 - Block content inside table cells (version 1.0 cells are inline-only) → future revisions
 - Normalization rules → `08-normalization.md`
 - Conformance fixtures and the full error code registry → `09-conformance.md`

@@ -18,6 +18,8 @@ HTDC (_HyperText Document Composition_) is an ecosystem of specifications and to
 
 An HTDC Doc is the metadata-plus-AST document described by this specification. How a document is authored—a markup language, an editor, a CMS export, or a programmatic builder—is outside the schema and belongs to the producer. The schema defines only the representation that producers and consumers agree on.
 
+Page behavior is part of that representation. A section may carry pagination intent: how its pages begin and how they are numbered. The schema stores the intent, and the renderer resolves the numbers.
+
 ### 1.2 Quickstart
 
 ```json
@@ -78,7 +80,7 @@ Every document carries a required `schemaVersion` in `MAJOR.MINOR` form; consume
 ### 1.3 Design goals
 
 - **One source, consistent output.** The same HTDC Doc renders consistently to PDF and HTML; structure, not the renderer, is the source of truth.
-- **Semantic, not visual.** No fonts, colors, sizes, or page geometry in the document; styling is a render-time profile.
+- **Semantic, not visual.** No fonts, colors, sizes, or page geometry in the document; styling is a render-time profile. Page breaks and page numbering are section intent, not styling.
 - **Resolve at render, never at author.** Numbering, cross-reference text, TOC entries, and citation strings are computed by consumers, never stored.
 - **No escape hatches.** No `rawHtml` or opaque strings; extensions are namespaced and ignorable.
 
@@ -91,6 +93,7 @@ HTDC Schema is a standard for the structure of hypertext documents with metadata
 | Envelope    | Top-level document fields | `schemaVersion`, `meta`, `root`                    | `01-envelope`  |
 | Meta        | Document metadata         | `title`, `subtitle`, `authors`, `date`, `lang`, `keywords`, `filename` | `01-envelope`  |
 | Block node  | Structural content        | `section`, `abstract`, `blockquote`, `figure`, `heading1`–`heading4`, `paragraph`, `list`, `listItem`, `table`, `tableHead`, `tableBody`, `tableFoot`, `tableRow`, `tableHeaderCell`, `tableDataCell`, `image`, `lineBreak`, `thematicBreak`, `extension` | `02-blocks` |
+| Pagination  | Section page breaks and page numbering | `section.config.pagination`                    | `02-blocks`    |
 | Inline node | Content within blocks     | `text`                                             | `03-inlines`   |
 | Mark        | Inline annotation         | `italic`, `bold`, `code`, `link`                   | `04-marks`     |
 
@@ -116,7 +119,7 @@ The key words **MUST**, **MUST NOT**, **REQUIRED**, **SHALL**, **SHALL NOT**, **
 
 **Renderer** — A consumer that produces a rendered output (HTML, PDF, DOCX, EPUB, etc.).
 
-**Style profile** — A renderer-specific input, separate from the document, that supplies visual configuration: fonts, colors, spacing, page geometry, numbering formats, and so on. Style profiles are explicitly *not* part of this specification.
+**Style profile** — A renderer-specific input, separate from the document, that supplies visual configuration: fonts, colors, spacing, page geometry, header and footer layout, and so on. Style profiles are explicitly *not* part of this specification.
 
 **Normalization** — The deterministic transformation of a valid document into a canonical form, such that two semantically equivalent documents produce identical normalized ASTs.
 
