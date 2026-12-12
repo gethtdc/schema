@@ -8,7 +8,7 @@
 
 This document specifies the **inline nodes** of the HTDC Schema. Inline nodes carry or resolve the text of a block and occur only inside blocks that accept inline content. They do not occupy the document flow and cannot contain block nodes.
 
-Version 1.0 defines three inline nodes: `text`, which carries literal text; `ref`, which points to a block node and resolves to text at render time; and `citation`, which points to bibliography entries and resolves to a citation string at render time.
+Version 1.0 defines four inline nodes: `text`, which carries literal text; `ref`, which points to a block node and resolves to text at render time; `citation`, which points to bibliography entries and resolves to a citation string at render time; and `footnoteRef`, which points to a footnote definition and resolves to a footnote marker at render time.
 
 Marks (italic, bold, code, link) are specified in `04-marks.md`. Reference targets and resolution are specified in `05-references.md`. Bibliography entries and citation keys are specified in `02-blocks.md` §8.
 
@@ -29,7 +29,7 @@ Inline nodes are rendered in array order. Concatenating their rendered text prod
 
 Inline content MUST NOT contain a block node. A `list`, `paragraph`, `image`, heading, or any other block node in an inline position is invalid (`INVALID_INLINE_CONTENT`). The `contents` of a `listItem` or a table cell is a mixed container and is not itself an inline position; its leading inline run is validated as inline content and its flow block nodes are validated as blocks.
 
-Whether an inline array may be empty is determined by the owning block. A heading requires non-empty content; a paragraph may be empty; a table cell may be empty; a `listItem` requires non-whitespace leading text, a resolving `ref` or `citation`, or at least one flow block node. Those rules are defined in `02-blocks.md` and prevail over any general statement in this document.
+Whether an inline array may be empty is determined by the owning block. A heading requires non-empty content; a paragraph may be empty; a table cell may be empty; a `listItem` requires non-whitespace leading text, a resolving `ref`, `citation`, or `footnoteRef`, or at least one flow block node. Those rules are defined in `02-blocks.md` and prevail over any general statement in this document.
 
 ## 2. Common inline shape
 
@@ -121,7 +121,27 @@ Exact punctuation, conjunctions, brackets, and localization are style-profile co
 
 A `citation` does not create an ID and is not a `ref` target. A consumer MUST NOT treat the `keys` values as display text unless `format` is `"key"`.
 
-## 6. Where inline nodes may appear
+## 6. `footnoteRef`
+
+`footnoteRef` is an inline marker that attaches a footnote to a position in the text. It points to a `footnote` block node by ID; the note's content lives in that definition (`02-blocks.md` §11).
+
+```json
+{
+  "type": "footnoteRef",
+  "target": "fn-proof"
+}
+```
+
+| Field    | Type     | Required | Notes                                              |
+|----------|----------|----------|----------------------------------------------------|
+| `target` | `string` | **Yes**  | ID of a `footnote`; no `#` prefix                  |
+| `marks`  | `array`  | No       | Marks applied to the resolved marker               |
+
+`target` MUST match the ID syntax in `02-blocks.md` §1.2 and MUST resolve to a `footnote` in the same document. Forward references are allowed: the definition may appear after the marker. A target that names any other block type is invalid (`INVALID_FOOTNOTE_REF_TARGET`).
+
+The resolved text is the footnote's number, computed by the consumer from the order of first references (`02-blocks.md` §11.2). The marker's visual form and the placement of the note text are style-profile concerns. A `footnoteRef` does not create an ID, does not store the note text, and is not a `ref` target. A footnote definition is not a `ref` target either; use `footnoteRef` for footnotes and `ref` for sections, headings, figures, and tables.
+
+## 7. Where inline nodes may appear
 
 Inline nodes MAY appear only in the fields listed in §1:
 
@@ -135,14 +155,6 @@ Inline nodes MAY appear only in the fields listed in §1:
 Inline nodes MUST NOT appear at the top level of `root`, inside `section`, `abstract`, `blockquote`, or `figure` `contents`, inside a `tableHead`, `tableBody`, `tableFoot`, or `tableRow`, or as the `contents` of a `list` or `table`. Such a placement is invalid (`INVALID_NODE_POSITION`).
 
 A `listItem` and a table cell are mixed containers: their inline text comes first, and flow block nodes follow. An inline node that appears after a flow block node is invalid (`INVALID_ITEM_CONTENT` for a `listItem`, `INVALID_CELL_CONTENT` for a cell).
-
-## 7. Reserved inline nodes
-
-The following inline node types are reserved for future revisions and are **not** defined in version 1.0:
-
-- `footnoteRef` — a footnote marker.
-
-Emitting `footnoteRef` as a core node in version 1.0 is invalid (`UNKNOWN_INLINE_TYPE`). A producer that needs one before a future version defines it may use a namespaced extension (`06-extensions.md`); a profile that does not support the extension is free to ignore it.
 
 ## 8. Validation and error codes
 
@@ -161,8 +173,9 @@ The following error codes are produced during inline validation. They are part o
 | `INVALID_CITATION`       | A `citation` has missing, empty, or malformed `keys`    |
 | `INVALID_CITATION_FORMAT` | A `citation` `format` is present and is not `"numeric"`, `"author-year"`, or `"key"` |
 | `UNRESOLVED_CITATION`    | A `citation` key does not resolve to a bibliography entry |
+| `INVALID_FOOTNOTE_REF_TARGET` | A `footnoteRef` `target` is missing, malformed, unresolved, or not a `footnote` |
 
-`INVALID_MARKS` and the mark-specific codes are defined in `04-marks.md`. `INVALID_NODE_POSITION` and `INVALID_ITEM_CONTENT` are shared with `02-blocks.md`. `INVALID_REF_TARGET` and `INVALID_REF_FORMAT` are defined in `05-references.md`. `UNRESOLVED_CITATION` is resolved against the bibliography keys defined in `02-blocks.md` §8.2.
+`INVALID_MARKS` and the mark-specific codes are defined in `04-marks.md`. `INVALID_NODE_POSITION` and `INVALID_ITEM_CONTENT` are shared with `02-blocks.md`. `INVALID_REF_TARGET` and `INVALID_REF_FORMAT` are defined in `05-references.md`. `UNRESOLVED_CITATION` is resolved against the bibliography keys defined in `02-blocks.md` §8.2. `INVALID_FOOTNOTE` is defined in `02-blocks.md` §13.
 
 ## 9. What this document does not specify
 
@@ -170,6 +183,7 @@ The following error codes are produced during inline validation. They are part o
 - Mark types and their behavior → `04-marks.md`
 - Reference targets and resolution → `05-references.md`
 - Bibliography entry types, fields, and keys → `02-blocks.md` §8
+- Footnote contents, numbering, and placement → `02-blocks.md` §11
 - Citation punctuation, styles, and rendering → style profiles
 - Normalization of text and marks → `08-normalization.md`
 - Conformance fixtures and the full error code registry → `09-conformance.md`
