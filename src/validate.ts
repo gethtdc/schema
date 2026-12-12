@@ -48,6 +48,7 @@ const FLOW_BLOCK_TYPES: ReadonlySet<string> = new Set([
     "heading3",
     "heading4",
     "paragraph",
+    "codeBlock",
     "list",
     "table",
     "bibliography",
@@ -448,6 +449,10 @@ class Validator {
 
             case "paragraph":
                 this.validateInlineArray(node.contents, at(path, "contents"), false);
+                break;
+
+            case "codeBlock":
+                this.validateCodeBlock(node, path, config);
                 break;
 
             case "list":
@@ -1017,6 +1022,21 @@ class Validator {
             }
             if (typeof fields[name] !== "string") {
                 this.error("INVALID_BIBLIOGRAPHY", fieldPath, `Field \`${name}\` must have a string value.`);
+            }
+        }
+    }
+
+    private validateCodeBlock(
+        node: Record<string, unknown>,
+        path: string,
+        config: Record<string, unknown> | undefined,
+    ): void {
+        if (typeof node.value !== "string") {
+            this.error("INVALID_CODE_BLOCK", at(path, "value"), "A `codeBlock` requires a string `value`.");
+        }
+        if (config?.language !== undefined) {
+            if (typeof config.language !== "string" || config.language.length === 0) {
+                this.error("INVALID_CODE_BLOCK", at(at(path, "config"), "language"), "`config.language` must be a non-empty string.");
             }
         }
     }

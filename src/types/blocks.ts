@@ -110,6 +110,19 @@ export interface HTDCParagraphNode extends HTDCBlockNodeBase {
     config?: HTDCNodeConfig;
 }
 
+export interface HTDCCodeBlockConfig extends HTDCNodeConfig {
+    /** Language identifier for syntax highlighting, e.g. `"javascript"`. */
+    language?: string;
+}
+
+/** Verbatim, preformatted text such as source code. */
+export interface HTDCCodeBlockNode extends HTDCBlockNodeBase {
+    type: "codeBlock";
+    /** Verbatim text; spaces, tabs, and newlines are preserved. */
+    value: string;
+    config?: HTDCCodeBlockConfig;
+}
+
 export type HTDCListType = "unordered" | "ordered" | "definition";
 
 /** Ordered-list markers defined by version 1.0. */
@@ -331,6 +344,7 @@ export type HTDCBlockNode =
     | HTDCFigureNode
     | HTDCHeadingNode
     | HTDCParagraphNode
+    | HTDCCodeBlockNode
     | HTDCListNode
     | HTDCListItemNode
     | HTDCTableNode
