@@ -92,7 +92,7 @@ HTDC Schema is a standard for the structure of hypertext documents with metadata
 |-------------|---------------------------|----------------------------------------------------|----------------|
 | Envelope    | Top-level document fields | `schemaVersion`, `meta`, `root`                    | `01-envelope`  |
 | Meta        | Document metadata         | `title`, `subtitle`, `authors`, `date`, `lang`, `keywords`, `filename` | `01-envelope`  |
-| Block node  | Structural content        | `section`, `abstract`, `blockquote`, `figure`, `heading1`–`heading4`, `paragraph`, `list`, `listItem`, `table`, `tableHead`, `tableBody`, `tableFoot`, `tableRow`, `tableHeaderCell`, `tableDataCell`, `bibliography`, `bibliographyEntry`, `image`, `lineBreak`, `thematicBreak`, `extension` | `02-blocks` |
+| Block node  | Structural content        | `section`, `abstract`, `blockquote`, `figure`, `heading1`–`heading4`, `paragraph`, `codeBlock`, `list`, `listItem`, `table`, `tableHead`, `tableBody`, `tableFoot`, `tableRow`, `tableHeaderCell`, `tableDataCell`, `bibliography`, `bibliographyEntry`, `image`, `lineBreak`, `thematicBreak`, `extension` | `02-blocks` |
 | Pagination  | Section page breaks and page numbering | `section.config.pagination`                    | `02-blocks`    |
 | Bibliography | BibTeX-based reference entries | `bibliography`, `bibliographyEntry`               | `02-blocks`    |
 | Inline node | Content within blocks     | `text`, `ref`, `citation`                          | `03-inlines`   |

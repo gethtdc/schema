@@ -10,7 +10,7 @@ This document specifies the **inline nodes** of the HTDC Schema. Inline nodes ca
 
 Version 1.0 defines three inline nodes: `text`, which carries literal text; `ref`, which points to a block node and resolves to text at render time; and `citation`, which points to bibliography entries and resolves to a citation string at render time.
 
-Marks (italic, bold, code, link) are specified in `04-marks.md`. Reference targets and resolution are specified in `05-references.md`. Bibliography entries and citation keys are specified in `02-blocks.md` §7.
+Marks (italic, bold, code, link) are specified in `04-marks.md`. Reference targets and resolution are specified in `05-references.md`. Bibliography entries and citation keys are specified in `02-blocks.md` §8.
 
 ## 1. Inline content model
 
@@ -65,7 +65,7 @@ Unknown fields on an inline node MUST be ignored, so that a future minor version
 
 Adjacent text nodes with identical marks SHOULD be merged into a single node. This is a normalization rule, not a validity rule: a document with adjacent mergeable text nodes is still valid.
 
-`value` is plain Unicode text. It is not markup, is not interpreted as HTML, Markdown, or any other syntax, and MUST be rendered literally. A producer that needs a hard line break uses the `lineBreak` block node (`02-blocks.md` §9.1) rather than a newline inside `value`.
+`value` is plain Unicode text. It is not markup, is not interpreted as HTML, Markdown, or any other syntax, and MUST be rendered literally. A producer that needs a hard line break uses the `lineBreak` block node (`02-blocks.md` §10.1) rather than a newline inside `value`.
 
 ## 4. `ref`
 
@@ -107,7 +107,7 @@ A `ref` does not create an ID and does not carry literal text. A consumer MUST r
 | `format` | `string` | No       | `"numeric"` (default), `"author-year"`, or `"key"`     |
 | `marks`  | `array`  | No       | Marks applied to the resolved text                     |
 
-`keys` MUST contain at least one string. Each key MUST match the bibliography key syntax in `02-blocks.md` §7.2 and MUST resolve to a `bibliographyEntry` in the same document. Forward citations are allowed. Keys are case-sensitive and document-scoped: an entry may be cited from anywhere, and no two entries may share a key.
+`keys` MUST contain at least one string. Each key MUST match the bibliography key syntax in `02-blocks.md` §8.2 and MUST resolve to a `bibliographyEntry` in the same document. Forward citations are allowed. Keys are case-sensitive and document-scoped: an entry may be cited from anywhere, and no two entries may share a key.
 
 `format` selects how the cited entries resolve:
 
@@ -162,14 +162,14 @@ The following error codes are produced during inline validation. They are part o
 | `INVALID_CITATION_FORMAT` | A `citation` `format` is present and is not `"numeric"`, `"author-year"`, or `"key"` |
 | `UNRESOLVED_CITATION`    | A `citation` key does not resolve to a bibliography entry |
 
-`INVALID_MARKS` and the mark-specific codes are defined in `04-marks.md`. `INVALID_NODE_POSITION` and `INVALID_ITEM_CONTENT` are shared with `02-blocks.md`. `INVALID_REF_TARGET` and `INVALID_REF_FORMAT` are defined in `05-references.md`. `UNRESOLVED_CITATION` is resolved against the bibliography keys defined in `02-blocks.md` §7.2.
+`INVALID_MARKS` and the mark-specific codes are defined in `04-marks.md`. `INVALID_NODE_POSITION` and `INVALID_ITEM_CONTENT` are shared with `02-blocks.md`. `INVALID_REF_TARGET` and `INVALID_REF_FORMAT` are defined in `05-references.md`. `UNRESOLVED_CITATION` is resolved against the bibliography keys defined in `02-blocks.md` §8.2.
 
 ## 9. What this document does not specify
 
 - Block node types and their contents → `02-blocks.md`
 - Mark types and their behavior → `04-marks.md`
 - Reference targets and resolution → `05-references.md`
-- Bibliography entry types, fields, and keys → `02-blocks.md` §7
+- Bibliography entry types, fields, and keys → `02-blocks.md` §8
 - Citation punctuation, styles, and rendering → style profiles
 - Normalization of text and marks → `08-normalization.md`
 - Conformance fixtures and the full error code registry → `09-conformance.md`
