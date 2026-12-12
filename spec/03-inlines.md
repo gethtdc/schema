@@ -147,14 +147,14 @@ Inline nodes MAY appear only in the fields listed in §1:
 
 - `heading1`, `heading2`, `heading3`, and `heading4` `contents`
 - `paragraph` `contents`
-- `listItem` `contents`, before the first flow block node
+- `listItem` `contents`, before the first flow block node (this is the term in a definition list)
 - `figure` `caption`
 - `table` `caption`
 - `tableHeaderCell` and `tableDataCell` `contents`, before the first flow block node
 
 Inline nodes MUST NOT appear at the top level of `root`, inside `section`, `abstract`, `blockquote`, or `figure` `contents`, inside a `tableHead`, `tableBody`, `tableFoot`, or `tableRow`, or as the `contents` of a `list` or `table`. Such a placement is invalid (`INVALID_NODE_POSITION`).
 
-A `listItem` and a table cell are mixed containers: their inline text comes first, and flow block nodes follow. An inline node that appears after a flow block node is invalid (`INVALID_ITEM_CONTENT` for a `listItem`, `INVALID_CELL_CONTENT` for a cell).
+A `listItem` and a table cell are mixed containers: their inline text comes first, and flow block nodes follow. An inline node that appears after a flow block node is invalid (`INVALID_ITEM_CONTENT` for a `listItem`, `INVALID_CELL_CONTENT` for a cell). In a definition list, the leading inline run is the term and the flow blocks are the description; both are required, and an item that lacks either is invalid (`INVALID_ITEM_CONTENT`).
 
 ## 8. Validation and error codes
 
@@ -166,7 +166,7 @@ The following error codes are produced during inline validation. They are part o
 | `MISSING_TEXT_VALUE`     | A `text` node has no `value`, or `value` is not a string |
 | `INVALID_INLINE_CONTENT` | A block node appears in an inline position             |
 | `INVALID_NODE_POSITION`  | An inline node appears outside a permitted parent      |
-| `INVALID_ITEM_CONTENT`   | An inline node follows a block, or a restricted node appears, inside a `listItem` |
+| `INVALID_ITEM_CONTENT`   | An inline node follows a block, a restricted node appears, or a definition-list term or description is missing, inside a `listItem` |
 | `INVALID_MARKS`          | `marks` is not an array of mark objects                |
 | `INVALID_REF_TARGET`     | A `ref` target is missing, malformed, unresolved, or not referenceable |
 | `INVALID_REF_FORMAT`     | A `ref` `format` is present and is not `"label"`, `"number"`, or `"title"` |
