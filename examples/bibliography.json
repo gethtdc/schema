@@ -1,0 +1,99 @@
+{
+  "schemaVersion": "1.0",
+  "meta": {
+    "filename": "bibliography",
+    "title": "Bibliography",
+    "subtitle": "BibTeX-based entries stored as plain JSON",
+    "authors": ["Ada Lovelace"],
+    "date": "2026-12-11",
+    "lang": "en",
+    "keywords": ["htdc", "schema", "bibliography", "bibtex"]
+  },
+  "root": [
+    {
+      "type": "section",
+      "id": "works",
+      "contents": [
+        {
+          "type": "heading1",
+          "id": "works-heading",
+          "contents": [{ "type": "text", "value": "Works Cited" }]
+        },
+        {
+          "type": "paragraph",
+          "contents": [
+            { "type": "text", "value": "The bibliography below stores BibTeX entry types and field names, but every value is plain Unicode text. Producers resolve LaTeX commands and case-protection braces before storing a value." }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "contents": [
+            { "type": "text", "value": "Typesetting systems are described by " },
+            { "type": "citation", "keys": ["knuth1984", "lamport1994"] },
+            { "type": "text", "value": "; process calculi by " },
+            { "type": "citation", "keys": ["hoare1978"], "format": "author-year" },
+            { "type": "text", "value": ". Citations may resolve forward to entries that appear later." }
+          ]
+        },
+        {
+          "type": "bibliography",
+          "id": "bibliography",
+          "contents": [
+            {
+              "type": "bibliographyEntry",
+              "key": "knuth1984",
+              "entryType": "book",
+              "fields": {
+                "author": "Donald E. Knuth",
+                "title": "The TeXbook",
+                "publisher": "Addison-Wesley",
+                "address": "Reading, MA",
+                "year": "1984",
+                "isbn": "978-0-201-13447-6"
+              }
+            },
+            {
+              "type": "bibliographyEntry",
+              "key": "lamport1994",
+              "entryType": "book",
+              "fields": {
+                "author": "Leslie Lamport",
+                "title": "LaTeX: A Document Preparation System",
+                "publisher": "Addison-Wesley",
+                "edition": "2",
+                "year": "1994"
+              }
+            },
+            {
+              "type": "bibliographyEntry",
+              "key": "knuth.plass:1989",
+              "entryType": "article",
+              "fields": {
+                "author": "Donald E. Knuth and Vaughan R. Pratt",
+                "title": "Axioms for the Kleene Star",
+                "journal": "Journal of Computer and System Sciences",
+                "volume": "38",
+                "number": "2",
+                "pages": "232--248",
+                "year": "1989",
+                "doi": "10.1016/0022-0000(89)90005-6"
+              }
+            },
+            {
+              "type": "bibliographyEntry",
+              "key": "hoare1978",
+              "entryType": "misc",
+              "fields": {
+                "author": "C. A. R. Hoare",
+                "title": "Communicating Sequential Processes",
+                "howpublished": "Web",
+                "url": "https://www.usingcsp.com/",
+                "urldate": "2026-12-11"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
