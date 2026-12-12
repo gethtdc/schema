@@ -1,0 +1,109 @@
+{
+  "schemaVersion": "1.0",
+  "meta": {
+    "filename": "definition-lists",
+    "title": "Definition Lists",
+    "subtitle": "Terms paired with descriptions",
+    "authors": ["Ada Lovelace"],
+    "date": "2026-12-11",
+    "lang": "en",
+    "keywords": ["htdc", "schema", "lists", "definition"]
+  },
+  "root": [
+    {
+      "type": "section",
+      "id": "definitions",
+      "contents": [
+        {
+          "type": "heading1",
+          "contents": [{ "type": "text", "value": "Definition Lists" }]
+        },
+        {
+          "type": "paragraph",
+          "contents": [
+            { "type": "text", "value": "A definition list pairs each term with a description. The term is the item's leading inline content, and the description is the flow block content that follows." }
+          ]
+        },
+        {
+          "type": "list",
+          "listType": "definition",
+          "contents": [
+            {
+              "type": "listItem",
+              "contents": [
+                { "type": "text", "value": "Schema", "marks": [{ "type": "bold" }] },
+                {
+                  "type": "paragraph",
+                  "contents": [
+                    { "type": "text", "value": "A description of the structure of a document and the rules that its content must follow." }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "contents": [
+                { "type": "text", "value": "Term", "marks": [{ "type": "italic" }] },
+                {
+                  "type": "paragraph",
+                  "contents": [
+                    { "type": "text", "value": "The word or phrase being defined. It is the item's leading inline content and may carry marks." }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "contents": [
+                { "type": "text", "value": "Description" },
+                {
+                  "type": "paragraph",
+                  "contents": [
+                    { "type": "text", "value": "The definition itself. It follows the term as flow block content and may span several blocks." }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "contents": [
+                    { "type": "text", "value": "This second paragraph is part of the same description." }
+                  ]
+                },
+                {
+                  "type": "codeBlock",
+                  "value": "{\n  \"type\": \"list\",\n  \"listType\": \"definition\"\n}\n",
+                  "config": { "language": "json" }
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "contents": [
+                { "type": "text", "value": "Flow node" },
+                {
+                  "type": "paragraph",
+                  "contents": [
+                    { "type": "text", "value": "Any flow block may appear in a description, including a nested list:" }
+                  ]
+                },
+                {
+                  "type": "list",
+                  "listType": "unordered",
+                  "contents": [
+                    {
+                      "type": "listItem",
+                      "contents": [{ "type": "text", "value": "Paragraphs, lists, code blocks, figures, and tables" }]
+                    },
+                    {
+                      "type": "listItem",
+                      "contents": [{ "type": "text", "value": "Nested definition lists are also flow content" }]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
