@@ -49,6 +49,7 @@ const FLOW_BLOCK_TYPES: ReadonlySet<string> = new Set([
     "heading4",
     "paragraph",
     "codeBlock",
+    "footnote",
     "list",
     "table",
     "bibliography",
@@ -78,7 +79,10 @@ const BLOCK_TYPES: ReadonlySet<string> = new Set([
     "bibliographyEntry",
 ]);
 
-const RESERVED_INLINE_TYPES: ReadonlySet<string> = new Set([
+const INLINE_TYPES: ReadonlySet<string> = new Set([
+    "text",
+    "ref",
+    "citation",
     "footnoteRef",
 ]);
 
@@ -202,6 +206,7 @@ class Validator {
     private readonly issues: ValidationIssue[] = [];
     private readonly ids = new Map<string, { path: string; type: string }>();
     private readonly pendingRefs: Array<{ target: string; targetPath: string }> = [];
+    private readonly pendingFootnoteRefs: Array<{ target: string; targetPath: string }> = [];
     private readonly pendingCitations: Array<{ key: string; keyPath: string }> = [];
     private readonly bibliographyKeys = new Map<string, string>();
     private readonly supportedMajor: number;
@@ -231,6 +236,7 @@ class Validator {
         this.validateMeta(input.meta);
         this.validateRoot(input.root);
         this.validateReferences();
+        this.validateFootnoteRefs();
         this.validateCitations();
 
         return this.result();
@@ -363,6 +369,29 @@ class Validator {
     }
 
     /**
+     * Resolve pending footnote references after the whole tree has been read,
+     * so a reference may point forward.
+     */
+    private validateFootnoteRefs(): void {
+        for (const ref of this.pendingFootnoteRefs) {
+            const target = this.ids.get(ref.target);
+            if (target === undefined) {
+                this.error(
+                    "INVALID_FOOTNOTE_REF_TARGET",
+                    ref.targetPath,
+                    `Footnote target \`${ref.target}\` does not exist in the document.`,
+                );
+            } else if (target.type !== "footnote") {
+                this.error(
+                    "INVALID_FOOTNOTE_REF_TARGET",
+                    ref.targetPath,
+                    `Footnote target \`${ref.target}\` is a \`${target.type}\`; only \`footnote\` nodes are footnote targets.`,
+                );
+            }
+        }
+    }
+
+    /**
      * Resolve pending citations after the whole tree has been read, so a
      * citation may point forward.
      */
@@ -394,7 +423,7 @@ class Validator {
         }
 
         const type = node.type;
-        if (type === "text" || type === "ref" || type === "citation" || RESERVED_INLINE_TYPES.has(type)) {
+        if (INLINE_TYPES.has(type)) {
             this.error(inlineCode, path, `Inline node \`${type}\` cannot appear in a block position.`);
             return;
         }
@@ -453,6 +482,10 @@ class Validator {
 
             case "codeBlock":
                 this.validateCodeBlock(node, path, config);
+                break;
+
+            case "footnote":
+                this.validateFootnote(node, path);
                 break;
 
             case "list":
@@ -647,7 +680,7 @@ class Validator {
             }
 
             const type = child.type;
-            if (type === "text" || type === "ref" || type === "citation" || RESERVED_INLINE_TYPES.has(type)) {
+            if (INLINE_TYPES.has(type)) {
                 if (seenBlock) {
                     this.error(contentCode, childPath, "Inline content must precede block content.");
                     return;
@@ -657,8 +690,8 @@ class Validator {
                     if (typeof child.value === "string") {
                         result.text += child.value;
                     }
-                } else if (type === "ref" || type === "citation") {
-                    // A reference or citation always resolves to text at render time.
+                } else if (type === "ref" || type === "citation" || type === "footnoteRef") {
+                    // A reference, citation, or footnote marker always resolves to text at render time.
                     result.hasRef = true;
                 }
                 this.validateInline(child, childPath);
@@ -705,6 +738,10 @@ class Validator {
             this.validateRef(node, path);
             return;
         }
+        if (type === "footnoteRef") {
+            this.validateFootnoteRef(node, path);
+            return;
+        }
         if (type === "citation") {
             this.validateCitation(node, path);
             return;
@@ -727,6 +764,21 @@ class Validator {
 
         if (node.format !== undefined && (typeof node.format !== "string" || !REF_FORMATS.has(node.format))) {
             this.error("INVALID_REF_FORMAT", at(path, "format"), "`format` must be `label`, `number`, or `title`.");
+        }
+
+        this.validateMarks(node, path);
+    }
+
+    /** Validate a `footnoteRef` node. Targets resolve after traversal. */
+    private validateFootnoteRef(node: Record<string, unknown>, path: string): void {
+        const target = node.target;
+        const targetPath = at(path, "target");
+        if (typeof target !== "string") {
+            this.error("INVALID_FOOTNOTE_REF_TARGET", targetPath, "A `footnoteRef` requires a string `target` ID.");
+        } else if (!ID_PATTERN.test(target)) {
+            this.error("INVALID_FOOTNOTE_REF_TARGET", targetPath, "`target` must match `[A-Za-z][A-Za-z0-9_-]*`.");
+        } else {
+            this.pendingFootnoteRefs.push({ target, targetPath });
         }
 
         this.validateMarks(node, path);
@@ -817,7 +869,7 @@ class Validator {
                     this.error("UNKNOWN_NODE_TYPE", childPath, "Expected a `listItem` node.");
                 } else if (child.type === "listItem") {
                     this.validateListItem(child, childPath);
-                } else if (BLOCK_TYPES.has(child.type) || child.type === "text" || child.type === "ref" || child.type === "citation" || RESERVED_INLINE_TYPES.has(child.type)) {
+                } else if (BLOCK_TYPES.has(child.type) || INLINE_TYPES.has(child.type)) {
                     this.error("INVALID_NODE_POSITION", childPath, "Only `listItem` nodes may appear in `list.contents`.");
                 } else {
                     this.error("UNKNOWN_NODE_TYPE", childPath, `Unknown block node type \`${child.type}\`.`);
@@ -842,6 +894,44 @@ class Validator {
                 this.error("INVALID_LIST_MARKER", at(at(path, "config"), "marker"), "`config.marker` is not one of the defined ordered-list markers.");
             }
         }
+    }
+
+    private validateFootnote(node: Record<string, unknown>, path: string): void {
+        if (node.id === undefined) {
+            this.error(
+                "INVALID_FOOTNOTE",
+                at(path, "id"),
+                "A `footnote` requires an `id` so that a `footnoteRef` can target it.",
+            );
+        }
+
+        this.validateFlowContents(node.contents, at(path, "contents"));
+
+        if (Array.isArray(node.contents)) {
+            node.contents.forEach((child, index) => {
+                if (this.containsFootnote(child)) {
+                    this.error(
+                        "INVALID_FOOTNOTE",
+                        at(at(path, "contents"), index),
+                        "A `footnote` MUST NOT contain another `footnote`.",
+                    );
+                }
+            });
+        }
+    }
+
+    /** Whether a block subtree contains a `footnote` node. */
+    private containsFootnote(value: unknown): boolean {
+        if (Array.isArray(value)) {
+            return value.some((child) => this.containsFootnote(child));
+        }
+        if (!isRecord(value)) {
+            return false;
+        }
+        if (value.type === "footnote") {
+            return true;
+        }
+        return Array.isArray(value.contents) && this.containsFootnote(value.contents);
     }
 
     private validateListItem(node: Record<string, unknown>, path: string): void {

@@ -123,6 +123,19 @@ export interface HTDCCodeBlockNode extends HTDCBlockNodeBase {
     config?: HTDCCodeBlockConfig;
 }
 
+/**
+ * A footnote definition. Not rendered at its position; a `footnoteRef`
+ * targets it by ID and the consumer renders its contents at the footnote
+ * location chosen by the style profile.
+ */
+export interface HTDCFootnoteNode extends HTDCBlockNodeBase {
+    type: "footnote";
+    /** Required; target of a `footnoteRef`. */
+    id: string;
+    contents: HTDCFlowBlockNode[];
+    config?: HTDCNodeConfig;
+}
+
 export type HTDCListType = "unordered" | "ordered" | "definition";
 
 /** Ordered-list markers defined by version 1.0. */
@@ -348,6 +361,7 @@ export type HTDCBlockNode =
     | HTDCHeadingNode
     | HTDCParagraphNode
     | HTDCCodeBlockNode
+    | HTDCFootnoteNode
     | HTDCListNode
     | HTDCListItemNode
     | HTDCTableNode
@@ -375,6 +389,7 @@ export type HTDCFlowBlockNode =
     | HTDCHeadingNode
     | HTDCParagraphNode
     | HTDCCodeBlockNode
+    | HTDCFootnoteNode
     | HTDCListNode
     | HTDCTableNode
     | HTDCBibliographyNode
@@ -389,6 +404,7 @@ export type HTDCContainerNode =
     | HTDCAbstractNode
     | HTDCBlockquoteNode
     | HTDCFigureNode
+    | HTDCFootnoteNode
     | HTDCListNode
     | HTDCTableNode
     | HTDCTableSectionNode

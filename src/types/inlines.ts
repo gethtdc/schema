@@ -36,5 +36,18 @@ export interface HTDCCitationNode {
     marks?: HTDCMark[];
 }
 
+/** A footnote marker, resolved to the footnote's number at render time. */
+export interface HTDCFootnoteRefNode {
+    type: "footnoteRef";
+    /** ID of a `footnote` definition. */
+    target: string;
+    /** Applied to the marker; omitted when there are no marks. */
+    marks?: HTDCMark[];
+}
+
 /** Inline nodes defined by the schema. */
-export type HTDCInlineNode = HTDCTextNode | HTDCRefNode | HTDCCitationNode;
+export type HTDCInlineNode =
+    | HTDCTextNode
+    | HTDCRefNode
+    | HTDCCitationNode
+    | HTDCFootnoteRefNode;
