@@ -31,7 +31,9 @@ A reference is an inline node:
 
 `target` is a document ID, not a URI, not a path, and not prefixed with `#`. It MUST match the ID syntax in `02-blocks.md` §1.2 and MUST resolve to a block node in the same document. Forward references are allowed: a `ref` may point to a node that appears later in the document.
 
-A `ref` does not create an ID, does not change the target, and does not store rendered text. It is an inline node and may appear wherever inline content is allowed (`03-inlines.md` §6).
+A `ref` does not create an ID, does not change the target, and does not store rendered text. It is an inline node and may appear wherever inline content is allowed (`03-inlines.md` §7).
+
+Footnote definitions are not `ref` targets. A `footnote` is targeted by a `footnoteRef` marker instead (`03-inlines.md` §6).
 
 Unknown fields on a `ref` node MUST be ignored.
 
@@ -46,7 +48,7 @@ Only block nodes with a stable identity and a defined reference text may be targ
 | `figure`           | The text of its `caption`, if present              | Its computed figure number when numbered    | `config.label`, default `"Figure"`      |
 | `table`            | The text of its `caption`, if present              | Its computed table number when numbered     | `config.label`, default `"Table"`       |
 
-No other block type is referenceable in version 1.0. Targeting a paragraph, list, code block, image, table cell, extension, bibliography, or bibliography entry is invalid (`INVALID_REF_TARGET`).
+No other block type is referenceable in version 1.0. Targeting a paragraph, list, code block, footnote, image, table cell, extension, bibliography, or bibliography entry is invalid (`INVALID_REF_TARGET`).
 
 A section without a leading heading has neither a title nor a number. A figure or table without a caption has no title. A target with `config.numbered: false` has no number. These absences do not make the document invalid; they affect how the requested format resolves (§3).
 
@@ -96,4 +98,5 @@ Target resolution is document-wide and happens after the tree has been read, so 
 - Heading, figure, and table numbering algorithms → `02-blocks.md` and style profiles
 - The visual wording, capitalization, and localization of labels → style profiles
 - Reference cycles beyond the requirement in §3, and normalization of resolved output → `08-normalization.md`
+- Footnote markers and footnote numbering → `03-inlines.md` §6 and `02-blocks.md` §11
 - Conformance fixtures and the full error code registry → `09-conformance.md`

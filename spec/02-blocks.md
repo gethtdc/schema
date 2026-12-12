@@ -77,9 +77,9 @@ A restricted node appearing anywhere else is invalid (`INVALID_NODE_POSITION`).
 
 ### 1.2 Node IDs
 
-Any block node MAY carry an `id`. IDs MUST be unique within a document. IDs MUST match `[A-Za-z][A-Za-z0-9_-]*`. IDs are the targets of `ref` nodes (see `05-references.md`).
+Any block node MAY carry an `id`. IDs MUST be unique within a document. IDs MUST match `[A-Za-z][A-Za-z0-9_-]*`. IDs are the targets of `ref` and `footnoteRef` nodes (see `05-references.md` and §11).
 
-Only some block types are referenceable in version 1.0: `section`, `heading1`–`heading4`, `figure`, and `table`. Other block nodes may carry an `id`, but a `ref` that targets them is invalid (`INVALID_REF_TARGET`).
+Only some block types are referenceable in version 1.0: `section`, `heading1`–`heading4`, `figure`, and `table`. Other block nodes may carry an `id`, but a `ref` that targets them is invalid (`INVALID_REF_TARGET`). A `footnote` is not a `ref` target; a `footnoteRef` targets it instead.
 
 An `id` is structural, not presentational. It is never rendered as text or as an anchor unless a style profile explicitly requests it.
 
@@ -365,7 +365,7 @@ A `listItem` is a mixed container. Its `contents` array holds:
 
 Inline nodes MUST come before the first block node. An inline node that appears after a block node is invalid (`INVALID_ITEM_CONTENT`). To place text after a block, wrap it in a `paragraph`.
 
-A `listItem` MUST contain either non-whitespace leading text, a resolving `ref` or `citation`, or at least one flow block node. An empty `listItem` is invalid (`INVALID_ITEM_CONTENT`).
+A `listItem` MUST contain either non-whitespace leading text, a resolving `ref`, `citation`, or `footnoteRef`, or at least one flow block node. An empty `listItem` is invalid (`INVALID_ITEM_CONTENT`).
 
 Because any flow block is allowed, a `listItem` may contain paragraphs, code blocks, images, figures, tables, blockquotes, and any number of nested `list` nodes. A restricted node such as `tableRow` or `bibliographyEntry` remains invalid inside a `listItem` (`INVALID_ITEM_CONTENT`).
 
@@ -716,7 +716,54 @@ A thematic break between blocks.
 
 `thematicBreak` has no content and no config fields in version 1.0. Its visual form is chosen by the style profile.
 
-## 11. Extensions
+## 11. Footnotes
+
+A footnote attaches a numbered note to a position in the text. It has two parts: a `footnoteRef` inline marker placed where the note is cited (`03-inlines.md` §6), and a `footnote` block node that holds the note's content. The marker identifies its definition by ID, and the content is stored once in that definition.
+
+```json
+{
+  "type": "paragraph",
+  "contents": [
+    { "type": "text", "value": "The result follows from a classical argument" },
+    { "type": "footnoteRef", "target": "fn-classical" },
+    { "type": "text", "value": "." }
+  ]
+}
+```
+
+```json
+{
+  "type": "footnote",
+  "id": "fn-classical",
+  "contents": [
+    { "type": "paragraph", "contents": [{ "type": "text", "value": "See the appendix for the full proof." }] }
+  ]
+}
+```
+
+### 11.1 `footnote`
+
+| Field               | Required | Notes                                                        |
+|---------------------|----------|--------------------------------------------------------------|
+| `id`                | Yes      | Target of a `footnoteRef`; see §1.2                          |
+| `contents`          | Yes      | Array of flow block nodes, non-empty                         |
+| `config.screenOnly` | No       | Boolean; see §1                                              |
+
+A `footnote` is a flow node and a container. Its `contents` array holds at least one flow block node, so a note may contain paragraphs, lists, code blocks, figures, or any other flow content. A `footnote` MUST carry an `id`, because a `footnoteRef` targets it. A `footnote` MUST NOT contain another `footnote`.
+
+A `footnote` is a definition, not displayed content. Its position in the flow does not determine where its text appears, and a consumer MUST NOT render its contents at the point where the node appears. A consumer renders the definition where the style profile places footnotes: at the bottom of the page that carries the marker, at the end of the section, or in a separate endnotes list. The consumer links each marker to its definition. Placement, continuation across pages, separators, and the choice between footnotes and endnotes are style-profile concerns.
+
+A footnote is independent of section pagination. Footnote markers form their own sequence; they do not consume page numbers, heading numbers, figure numbers, or table numbers, and page numbering does not restart when a footnote appears.
+
+### 11.2 Numbering and resolution
+
+Footnote numbers are assigned in document reading order to the first `footnoteRef` that targets each definition. The first definition referenced becomes footnote 1, the next newly referenced definition becomes footnote 2, and so on. A second reference to the same footnote renders the same number. Numbers are never stored; a consumer computes them at render time.
+
+Every `footnoteRef` MUST resolve to a `footnote` in the same document (`INVALID_FOOTNOTE_REF_TARGET`, defined in `03-inlines.md` §8). Forward references are allowed: the definition may appear after the reference. A `footnote` that no `footnoteRef` targets has no number and is not rendered.
+
+The visual form of the marker — superscript, bracketed, or parenthesized — and the punctuation around it are style-profile concerns. The marker's text is the footnote number; a consumer MUST NOT use the target ID or the note text as the marker.
+
+## 12. Extensions
 
 The namespaced extension node defined in `06-extensions.md` is a flow node and MAY appear anywhere a block is legal:
 
@@ -726,7 +773,7 @@ The namespaced extension node defined in `06-extensions.md` is a flow node and M
 
 Consumers that do not recognize an extension MUST ignore it and MUST NOT fail validation because of it. A malformed `extension` node is invalid (`INVALID_EXT`).
 
-## 12. Validation and error codes
+## 13. Validation and error codes
 
 The following error codes are produced during block validation. They are part of the public API of this specification and MUST NOT change without a major version bump. Each error carries a JSON Pointer in `path` identifying the offending location.
 
@@ -744,6 +791,7 @@ The following error codes are produced during block validation. They are part of
 | `INVALID_CELL_CONTENT`   | A table cell has inline content after a block or contains a restricted node |
 | `INVALID_CELL_SPAN`      | `config.colspan` or `config.rowspan` is not an integer ≥ 1  |
 | `INVALID_CODE_BLOCK`     | A `codeBlock` has a missing or non-string `value`, or an empty `config.language` |
+| `INVALID_FOOTNOTE`       | A `footnote` has no `id` or contains another `footnote`       |
 | `INVALID_PAGINATION`     | `config.pagination` is not an object, or one of its fields has an invalid type or value |
 | `INVALID_BIBLIOGRAPHY`   | A `bibliography` or `bibliographyEntry` has an invalid shape, key, entry type, or field |
 | `DUPLICATE_BIBLIOGRAPHY_KEY` | Two bibliography entries declare the same `key`             |
@@ -752,13 +800,14 @@ The following error codes are produced during block validation. They are part of
 | `INVALID_CONFIG`         | A known config field has the wrong type or value            |
 | `INVALID_EXT`            | An `extension` node is missing or malforms its required fields    |
 
-## 13. What this document does not specify
+## 14. What this document does not specify
 
 - Inline content and marks inside block nodes → `03-inlines.md`, `04-marks.md`
 - The resolution of references and numbering → `05-references.md`
 - Citation formatting, citation styles, and punctuation → style profiles
 - Inline citations → `03-inlines.md`; parsing BibTeX or LaTeX source into bibliography entries → producers
 - Syntax highlighting, code themes, line numbering, and code typography → style profiles
+- Footnote placement, separators, endnote versus footnote output, and marker typography → style profiles and §11
 - Extension details → `06-extensions.md`
 - Page breaks and page numbering are defined per section → §2.1.1
 - Visual rules: fonts, spacing, page geometry, and marker glyphs for unordered lists → style profiles
