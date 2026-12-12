@@ -1,0 +1,129 @@
+{
+  "schemaVersion": "1.0",
+  "meta": {
+    "filename": "rich-containers",
+    "title": "Flow Content in Lists and Cells",
+    "subtitle": "Rich list items and table cells",
+    "authors": ["Ada Lovelace"],
+    "date": "2026-12-11",
+    "lang": "en",
+    "keywords": ["htdc", "schema", "lists", "tables"]
+  },
+  "root": [
+    {
+      "type": "section",
+      "id": "rich",
+      "contents": [
+        {
+          "type": "heading1",
+          "contents": [{ "type": "text", "value": "Flow Content in Containers" }]
+        },
+        {
+          "type": "paragraph",
+          "contents": [
+            { "type": "text", "value": "A list item and a table cell may hold leading inline text followed by flow block nodes. Inline content always comes first; to place text after a block, wrap it in a paragraph." }
+          ]
+        },
+        {
+          "type": "list",
+          "listType": "ordered",
+          "contents": [
+            {
+              "type": "listItem",
+              "contents": [
+                { "type": "text", "value": "A simple item with a nested list:" },
+                {
+                  "type": "list",
+                  "listType": "unordered",
+                  "contents": [
+                    { "type": "listItem", "contents": [{ "type": "text", "value": "First detail" }] },
+                    { "type": "listItem", "contents": [{ "type": "text", "value": "Second detail" }] }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "contents": [
+                { "type": "paragraph", "contents": [{ "type": "text", "value": "A block-only item with two paragraphs." }] },
+                { "type": "paragraph", "contents": [{ "type": "text", "value": "The second paragraph belongs to the same list item." }] },
+                { "type": "codeBlock", "value": "first\nsecond\n", "config": { "language": "plaintext" } }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "id": "tbl-rich",
+          "caption": [{ "type": "text", "value": "Cells with flow content" }],
+          "contents": [
+            {
+              "type": "tableHead",
+              "contents": [
+                {
+                  "type": "tableRow",
+                  "contents": [
+                    {
+                      "type": "tableHeaderCell",
+                      "config": { "scope": "col" },
+                      "contents": [{ "type": "text", "value": "Kind" }]
+                    },
+                    {
+                      "type": "tableHeaderCell",
+                      "config": { "scope": "col" },
+                      "contents": [{ "type": "text", "value": "Content" }]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "tableBody",
+              "contents": [
+                {
+                  "type": "tableRow",
+                  "contents": [
+                    {
+                      "type": "tableDataCell",
+                      "contents": [{ "type": "text", "value": "Paragraphs" }]
+                    },
+                    {
+                      "type": "tableDataCell",
+                      "contents": [
+                        { "type": "paragraph", "contents": [{ "type": "text", "value": "First paragraph in the cell." }] },
+                        { "type": "paragraph", "contents": [{ "type": "text", "value": "Second paragraph in the same cell." }] }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "tableRow",
+                  "contents": [
+                    {
+                      "type": "tableDataCell",
+                      "contents": [{ "type": "text", "value": "List" }]
+                    },
+                    {
+                      "type": "tableDataCell",
+                      "contents": [
+                        { "type": "text", "value": "A leading line, then a list:" },
+                        {
+                          "type": "list",
+                          "listType": "unordered",
+                          "contents": [
+                            { "type": "listItem", "contents": [{ "type": "text", "value": "One" }] },
+                            { "type": "listItem", "contents": [{ "type": "text", "value": "Two" }] }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
