@@ -50,6 +50,7 @@ const FLOW_BLOCK_TYPES: ReadonlySet<string> = new Set([
     "paragraph",
     "list",
     "table",
+    "bibliography",
     "image",
     "lineBreak",
     "thematicBreak",
@@ -73,14 +74,14 @@ const BLOCK_TYPES: ReadonlySet<string> = new Set([
     ...ROW_GROUP_TYPES,
     "tableRow",
     ...CELL_TYPES,
+    "bibliographyEntry",
 ]);
 
 const RESERVED_INLINE_TYPES: ReadonlySet<string> = new Set([
     "footnoteRef",
-    "citation",
 ]);
 
-/** Block types that a `ref` may target in version 1.0 (`05-references.md` §2). */
+/** Block types that a `ref` may target in version 1.0. */
 const REFERENCEABLE_TYPES: ReadonlySet<string> = new Set([
     "section",
     "heading1",
@@ -95,6 +96,12 @@ const REF_FORMATS: ReadonlySet<string> = new Set([
     "label",
     "number",
     "title",
+]);
+
+const CITATION_FORMATS: ReadonlySet<string> = new Set([
+    "numeric",
+    "author-year",
+    "key",
 ]);
 
 const LIST_TYPES: ReadonlySet<string> = new Set([
@@ -146,12 +153,32 @@ const MARK_TYPES: ReadonlySet<string> = new Set([
     "link",
 ]);
 
+/** BibTeX entry types accepted in version 1.0. */
+const BIBTEX_ENTRY_TYPES: ReadonlySet<string> = new Set([
+    "article",
+    "book",
+    "booklet",
+    "conference",
+    "inbook",
+    "incollection",
+    "inproceedings",
+    "manual",
+    "mastersthesis",
+    "misc",
+    "phdthesis",
+    "proceedings",
+    "techreport",
+    "unpublished",
+]);
+
 const ID_PATTERN = /^[A-Za-z][A-Za-z0-9_-]*$/;
 const SCHEMA_VERSION_PATTERN = /^(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 const BCP47_PATTERN = /^[A-Za-z]{1,8}(?:-[A-Za-z0-9]{1,8})*$/;
 const ISO_8601_PATTERN =
     /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2}))?$/;
 const EXTENSION_NAME_PATTERN = /^[a-z0-9-]+$/;
+const BIBLIOGRAPHY_KEY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:+/-]*$/;
+const BIBTEX_FIELD_PATTERN = /^[a-z][a-z0-9-]*$/;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -174,6 +201,8 @@ class Validator {
     private readonly issues: ValidationIssue[] = [];
     private readonly ids = new Map<string, { path: string; type: string }>();
     private readonly pendingRefs: Array<{ target: string; targetPath: string }> = [];
+    private readonly pendingCitations: Array<{ key: string; keyPath: string }> = [];
+    private readonly bibliographyKeys = new Map<string, string>();
     private readonly supportedMajor: number;
     private readonly supportedMinor: number;
     /** Minor of a valid, supported document version; `undefined` otherwise. */
@@ -201,6 +230,7 @@ class Validator {
         this.validateMeta(input.meta);
         this.validateRoot(input.root);
         this.validateReferences();
+        this.validateCitations();
 
         return this.result();
     }
@@ -310,7 +340,7 @@ class Validator {
 
     /**
      * Resolve pending references after the whole tree has been read, so a
-     * reference may point forward (`05-references.md` §1, §4).
+     * reference may point forward.
      */
     private validateReferences(): void {
         for (const ref of this.pendingRefs) {
@@ -332,6 +362,22 @@ class Validator {
     }
 
     /**
+     * Resolve pending citations after the whole tree has been read, so a
+     * citation may point forward.
+     */
+    private validateCitations(): void {
+        for (const citation of this.pendingCitations) {
+            if (!this.bibliographyKeys.has(citation.key)) {
+                this.error(
+                    "UNRESOLVED_CITATION",
+                    citation.keyPath,
+                    `Citation key \`${citation.key}\` does not resolve to a bibliography entry.`,
+                );
+            }
+        }
+    }
+
+    /**
      * Validate a node that appears in a flow position (the document root or
      * the contents of a flow container).
      */
@@ -347,7 +393,7 @@ class Validator {
         }
 
         const type = node.type;
-        if (type === "text" || type === "ref" || RESERVED_INLINE_TYPES.has(type)) {
+        if (type === "text" || type === "ref" || type === "citation" || RESERVED_INLINE_TYPES.has(type)) {
             this.error(inlineCode, path, `Inline node \`${type}\` cannot appear in a block position.`);
             return;
         }
@@ -412,6 +458,10 @@ class Validator {
                 this.validateTable(node, path, config);
                 break;
 
+            case "bibliography":
+                this.validateBibliography(node, path);
+                break;
+
             case "image":
                 this.validateImage(node, path, config);
                 break;
@@ -432,8 +482,8 @@ class Validator {
     }
 
     /**
-     * Validate `section.config.pagination` (`02-blocks.md` §2.1.1). Absent
-     * fields are valid and inherit from the preceding section at render time.
+     * Validate `section.config.pagination`. Absent fields are valid and
+     * inherit from the preceding section at render time.
      */
     private validatePagination(
         config: Record<string, unknown> | undefined,
@@ -589,11 +639,15 @@ class Validator {
             this.validateRef(node, path);
             return;
         }
+        if (type === "citation") {
+            this.validateCitation(node, path);
+            return;
+        }
 
         this.error("UNKNOWN_INLINE_TYPE", path, `Unknown inline node type \`${type}\`.`);
     }
 
-    /** Validate a `ref` node (`05-references.md` §1). Targets resolve after traversal. */
+    /** Validate a `ref` node. Targets resolve after traversal. */
     private validateRef(node: Record<string, unknown>, path: string): void {
         const target = node.target;
         const targetPath = at(path, "target");
@@ -607,6 +661,30 @@ class Validator {
 
         if (node.format !== undefined && (typeof node.format !== "string" || !REF_FORMATS.has(node.format))) {
             this.error("INVALID_REF_FORMAT", at(path, "format"), "`format` must be `label`, `number`, or `title`.");
+        }
+
+        this.validateMarks(node, path);
+    }
+
+    /** Validate a `citation` node. Keys resolve after traversal. */
+    private validateCitation(node: Record<string, unknown>, path: string): void {
+        const keys = node.keys;
+        const keysPath = at(path, "keys");
+        if (!Array.isArray(keys) || keys.length === 0) {
+            this.error("INVALID_CITATION", keysPath, "A `citation` requires a non-empty `keys` array.");
+        } else {
+            keys.forEach((key, index) => {
+                const keyPath = at(keysPath, index);
+                if (typeof key !== "string" || !BIBLIOGRAPHY_KEY_PATTERN.test(key)) {
+                    this.error("INVALID_CITATION", keyPath, "Each citation key must match `[A-Za-z0-9][A-Za-z0-9._:+/-]*`.");
+                } else {
+                    this.pendingCitations.push({ key, keyPath });
+                }
+            });
+        }
+
+        if (node.format !== undefined && (typeof node.format !== "string" || !CITATION_FORMATS.has(node.format))) {
+            this.error("INVALID_CITATION_FORMAT", at(path, "format"), "`format` must be `numeric`, `author-year`, or `key`.");
         }
 
         this.validateMarks(node, path);
@@ -631,7 +709,7 @@ class Validator {
         }
         if (!MARK_TYPES.has(mark.type)) {
             // A mark added by a newer minor is ignorable when the document
-            // declares that newer minor (04-marks.md §1).
+            // declares that newer minor.
             if (!this.isNewerMinor()) {
                 this.error("UNKNOWN_MARK_TYPE", at(path, "type"), `Unknown mark type \`${mark.type}\`.`);
             }
@@ -673,7 +751,7 @@ class Validator {
                     this.error("UNKNOWN_NODE_TYPE", childPath, "Expected a `listItem` node.");
                 } else if (child.type === "listItem") {
                     this.validateListItem(child, childPath);
-                } else if (BLOCK_TYPES.has(child.type) || child.type === "text" || child.type === "ref" || RESERVED_INLINE_TYPES.has(child.type)) {
+                } else if (BLOCK_TYPES.has(child.type) || child.type === "text" || child.type === "ref" || child.type === "citation" || RESERVED_INLINE_TYPES.has(child.type)) {
                     this.error("INVALID_NODE_POSITION", childPath, "Only `listItem` nodes may appear in `list.contents`.");
                 } else {
                     this.error("UNKNOWN_NODE_TYPE", childPath, `Unknown block node type \`${child.type}\`.`);
@@ -732,7 +810,7 @@ class Validator {
                 return;
             }
 
-            if (child.type === "text" || child.type === "ref" || RESERVED_INLINE_TYPES.has(child.type)) {
+            if (child.type === "text" || child.type === "ref" || child.type === "citation" || RESERVED_INLINE_TYPES.has(child.type)) {
                 if (seenNestedList) {
                     this.error("INVALID_ITEM_CONTENT", childPath, "Inline content must precede the nested `list`.");
                     return;
@@ -742,8 +820,8 @@ class Validator {
                     if (typeof child.value === "string") {
                         text += child.value;
                     }
-                } else if (child.type === "ref") {
-                    // A reference always resolves to text at render time.
+                } else if (child.type === "ref" || child.type === "citation") {
+                    // A reference or citation always resolves to text at render time.
                     hasRef = true;
                 }
                 this.validateInline(child, childPath);
@@ -875,6 +953,70 @@ class Validator {
             const value = config?.[span];
             if (value !== undefined && !(isInteger(value) && value >= 1)) {
                 this.error("INVALID_CELL_SPAN", at(at(path, "config"), span), `\`config.${span}\` must be an integer greater than or equal to 1.`);
+            }
+        }
+    }
+
+    private validateBibliography(node: Record<string, unknown>, path: string): void {
+        const contentsPath = at(path, "contents");
+        const contents = node.contents;
+        if (!Array.isArray(contents)) {
+            this.error("INVALID_BIBLIOGRAPHY", contentsPath, "A `bibliography` requires a `contents` array.");
+            return;
+        }
+        if (contents.length === 0) {
+            this.error("INVALID_BIBLIOGRAPHY", contentsPath, "A `bibliography` must contain at least one `bibliographyEntry`.");
+            return;
+        }
+        contents.forEach((child, index) => {
+            const childPath = at(contentsPath, index);
+            if (!isRecord(child) || child.type !== "bibliographyEntry") {
+                this.error("INVALID_BIBLIOGRAPHY", childPath, "A `bibliography` may contain only `bibliographyEntry` nodes.");
+                return;
+            }
+            this.validateBibliographyEntry(child, childPath);
+        });
+    }
+
+    /** Validate one bibliography entry. */
+    private validateBibliographyEntry(node: Record<string, unknown>, path: string): void {
+        this.validateCommonBlock(node, path);
+
+        const key = node.key;
+        const keyPath = at(path, "key");
+        if (typeof key !== "string" || !BIBLIOGRAPHY_KEY_PATTERN.test(key)) {
+            this.error("INVALID_BIBLIOGRAPHY", keyPath, "`key` must match `[A-Za-z0-9][A-Za-z0-9._:+/-]*`.");
+        } else {
+            const first = this.bibliographyKeys.get(key);
+            if (first !== undefined) {
+                this.error("DUPLICATE_BIBLIOGRAPHY_KEY", keyPath, `Duplicate bibliography key \`${key}\`; first declared at \`${first}\`.`);
+            } else {
+                this.bibliographyKeys.set(key, keyPath);
+            }
+        }
+
+        if (typeof node.entryType !== "string" || !BIBTEX_ENTRY_TYPES.has(node.entryType)) {
+            this.error("INVALID_BIBLIOGRAPHY", at(path, "entryType"), "`entryType` must be one of the defined BibTeX entry types.");
+        }
+
+        const fields = node.fields;
+        const fieldsPath = at(path, "fields");
+        if (!isRecord(fields)) {
+            this.error("INVALID_BIBLIOGRAPHY", fieldsPath, "`fields` is required and must be an object.");
+            return;
+        }
+
+        const fieldNames = Object.keys(fields);
+        if (fieldNames.length === 0) {
+            this.error("INVALID_BIBLIOGRAPHY", fieldsPath, "`fields` must contain at least one field.");
+        }
+        for (const name of fieldNames) {
+            const fieldPath = at(fieldsPath, name);
+            if (!BIBTEX_FIELD_PATTERN.test(name)) {
+                this.error("INVALID_BIBLIOGRAPHY", fieldPath, "BibTeX field names must be lower-case and match `[a-z][a-z0-9-]*`.");
+            }
+            if (typeof fields[name] !== "string") {
+                this.error("INVALID_BIBLIOGRAPHY", fieldPath, `Field \`${name}\` must have a string value.`);
             }
         }
     }

@@ -22,5 +22,19 @@ export interface HTDCRefNode {
     marks?: HTDCMark[];
 }
 
+/** The kind of text a citation resolves to. */
+export type HTDCCitationFormat = "numeric" | "author-year" | "key";
+
+/** A citation of one or more bibliography entries, resolved to text at render time. */
+export interface HTDCCitationNode {
+    type: "citation";
+    /** Non-empty list of bibliography keys; each must exist in a bibliography. */
+    keys: string[];
+    /** Default `"numeric"`. */
+    format?: HTDCCitationFormat;
+    /** Applied to the resolved text; omitted when there are no marks. */
+    marks?: HTDCMark[];
+}
+
 /** Inline nodes defined by the schema. */
-export type HTDCInlineNode = HTDCTextNode | HTDCRefNode;
+export type HTDCInlineNode = HTDCTextNode | HTDCRefNode | HTDCCitationNode;
