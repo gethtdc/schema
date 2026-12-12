@@ -1,0 +1,140 @@
+{
+  "schemaVersion": "1.0",
+  "meta": {
+    "filename": "footnotes",
+    "title": "Footnotes",
+    "subtitle": "Numbered notes attached to inline text",
+    "authors": ["Ada Lovelace"],
+    "date": "2026-12-11",
+    "lang": "en",
+    "keywords": ["htdc", "schema", "footnotes"]
+  },
+  "root": [
+    {
+      "type": "section",
+      "id": "notes",
+      "contents": [
+        {
+          "type": "heading1",
+          "contents": [{ "type": "text", "value": "Footnotes" }]
+        },
+        {
+          "type": "paragraph",
+          "contents": [
+            { "type": "text", "value": "Footnotes keep the main text readable" },
+            { "type": "footnoteRef", "target": "fn-first" },
+            { "type": "text", "value": ". A definition may be referenced more than once" },
+            { "type": "footnoteRef", "target": "fn-first" },
+            { "type": "text", "value": "." }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "contents": [
+            { "type": "text", "value": "A note may hold several blocks of its own" },
+            { "type": "footnoteRef", "target": "fn-blocks" },
+            { "type": "text", "value": "." }
+          ]
+        },
+        {
+          "type": "list",
+          "listType": "unordered",
+          "contents": [
+            {
+              "type": "listItem",
+              "contents": [
+                { "type": "text", "value": "A list item can carry a note" },
+                { "type": "footnoteRef", "target": "fn-list" },
+                { "type": "text", "value": "." }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "id": "tbl-notes",
+          "caption": [{ "type": "text", "value": "A note inside a table cell" }],
+          "contents": [
+            {
+              "type": "tableBody",
+              "contents": [
+                {
+                  "type": "tableRow",
+                  "contents": [
+                    {
+                      "type": "tableDataCell",
+                      "contents": [
+                        { "type": "text", "value": "Cell text with a note" },
+                        { "type": "footnoteRef", "target": "fn-cell" },
+                        { "type": "text", "value": "." }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "footnote",
+          "id": "fn-first",
+          "contents": [
+            {
+              "type": "paragraph",
+              "contents": [
+                { "type": "text", "value": "This is the first footnote. Its number is assigned by the first reference, not by the definition's position." }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "footnote",
+          "id": "fn-blocks",
+          "contents": [
+            {
+              "type": "paragraph",
+              "contents": [
+                { "type": "text", "value": "A footnote is a flow container, so it may contain more than one block." }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "contents": [
+                { "type": "text", "value": "This second paragraph belongs to the same note." }
+              ]
+            },
+            {
+              "type": "codeBlock",
+              "value": "note.addParagraph(\"And a code block is allowed too.\");\n",
+              "config": { "language": "javascript" }
+            }
+          ]
+        },
+        {
+          "type": "footnote",
+          "id": "fn-list",
+          "contents": [
+            {
+              "type": "paragraph",
+              "contents": [
+                { "type": "text", "value": "The same footnote machinery works inside a list item." }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "footnote",
+          "id": "fn-cell",
+          "contents": [
+            {
+              "type": "paragraph",
+              "contents": [
+                { "type": "text", "value": "And inside a table cell." }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
