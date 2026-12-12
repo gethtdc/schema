@@ -20,16 +20,16 @@ Marks (italic, bold, code, link) are specified in `04-marks.md`. Reference targe
 |------------|--------------|--------------------------------------------|
 | `heading1`–`heading4`  | `contents`   | Non-empty; the heading text                |
 | `paragraph`        | `contents`   | May be empty                               |
-| `listItem`     | `contents`   | Inline text, then at most one nested list  |
+| `listItem`     | `contents`   | Leading inline text, then flow block nodes  |
 | `figure`   | `caption`    | Optional caption                           |
 | `table`    | `caption`    | Optional table caption                     |
-| `tableHeaderCell`, `tableDataCell` | `contents`   | May be empty                               |
+| `tableHeaderCell`, `tableDataCell` | `contents`   | Leading inline content, then flow block nodes; may be empty |
 
 Inline nodes are rendered in array order. Concatenating their rendered text produces the text of the owning block, with marks applied per inline node.
 
-Inline content MUST NOT contain a block node. A `list`, `paragraph`, `image`, heading, or any other block node in an inline position is invalid (`INVALID_INLINE_CONTENT`).
+Inline content MUST NOT contain a block node. A `list`, `paragraph`, `image`, heading, or any other block node in an inline position is invalid (`INVALID_INLINE_CONTENT`). The `contents` of a `listItem` or a table cell is a mixed container and is not itself an inline position; its leading inline run is validated as inline content and its flow block nodes are validated as blocks.
 
-Whether an inline array may be empty is determined by the owning block. A heading requires non-empty content; a paragraph may be empty; a `listItem` requires non-whitespace text. Those rules are defined in `02-blocks.md` and prevail over any general statement in this document.
+Whether an inline array may be empty is determined by the owning block. A heading requires non-empty content; a paragraph may be empty; a table cell may be empty; a `listItem` requires non-whitespace leading text, a resolving `ref` or `citation`, or at least one flow block node. Those rules are defined in `02-blocks.md` and prevail over any general statement in this document.
 
 ## 2. Common inline shape
 
@@ -127,14 +127,14 @@ Inline nodes MAY appear only in the fields listed in §1:
 
 - `heading1`, `heading2`, `heading3`, and `heading4` `contents`
 - `paragraph` `contents`
-- `listItem` `contents`, before the optional nested `list`
+- `listItem` `contents`, before the first flow block node
 - `figure` `caption`
 - `table` `caption`
-- `tableHeaderCell` and `tableDataCell` `contents`
+- `tableHeaderCell` and `tableDataCell` `contents`, before the first flow block node
 
 Inline nodes MUST NOT appear at the top level of `root`, inside `section`, `abstract`, `blockquote`, or `figure` `contents`, inside a `tableHead`, `tableBody`, `tableFoot`, or `tableRow`, or as the `contents` of a `list` or `table`. Such a placement is invalid (`INVALID_NODE_POSITION`).
 
-A `listItem` is a mixed container: its inline text comes first, and an optional nested `list` comes last. An inline node that appears after the nested list is invalid (`INVALID_ITEM_CONTENT`).
+A `listItem` and a table cell are mixed containers: their inline text comes first, and flow block nodes follow. An inline node that appears after a flow block node is invalid (`INVALID_ITEM_CONTENT` for a `listItem`, `INVALID_CELL_CONTENT` for a cell).
 
 ## 7. Reserved inline nodes
 
@@ -154,7 +154,7 @@ The following error codes are produced during inline validation. They are part o
 | `MISSING_TEXT_VALUE`     | A `text` node has no `value`, or `value` is not a string |
 | `INVALID_INLINE_CONTENT` | A block node appears in an inline position             |
 | `INVALID_NODE_POSITION`  | An inline node appears outside a permitted parent      |
-| `INVALID_ITEM_CONTENT`   | An inline node follows a nested list inside a `listItem`  |
+| `INVALID_ITEM_CONTENT`   | An inline node follows a block, or a restricted node appears, inside a `listItem` |
 | `INVALID_MARKS`          | `marks` is not an array of mark objects                |
 | `INVALID_REF_TARGET`     | A `ref` target is missing, malformed, unresolved, or not referenceable |
 | `INVALID_REF_FORMAT`     | A `ref` `format` is present and is not `"label"`, `"number"`, or `"title"` |
