@@ -1,0 +1,56 @@
+{
+  "schemaVersion": "1.0",
+  "meta": {
+    "filename": "code-block",
+    "title": "Code Blocks",
+    "subtitle": "Verbatim preformatted text",
+    "authors": ["Ada Lovelace"],
+    "date": "2026-12-11",
+    "lang": "en",
+    "keywords": ["htdc", "schema", "code", "preformatted"]
+  },
+  "root": [
+    {
+      "type": "section",
+      "id": "code",
+      "contents": [
+        {
+          "type": "heading1",
+          "contents": [{ "type": "text", "value": "Code" }]
+        },
+        {
+          "type": "paragraph",
+          "contents": [
+            { "type": "text", "value": "A " },
+            { "type": "text", "value": "codeBlock", "marks": [{ "type": "code" }] },
+            { "type": "text", "value": " preserves spaces, tabs, and newlines exactly as stored. Its value is plain text and is never interpreted as markup." }
+          ]
+        },
+        {
+          "type": "codeBlock",
+          "value": "function greet(name) {\n    return `Hello, ${name}`;\n}\n",
+          "config": { "language": "javascript" }
+        },
+        {
+          "type": "paragraph",
+          "contents": [
+            { "type": "text", "value": "To caption or number a listing, wrap the code block in a figure with a listing label." }
+          ]
+        },
+        {
+          "type": "figure",
+          "id": "fig-example",
+          "contents": [
+            {
+              "type": "codeBlock",
+              "value": "{\n  \"schemaVersion\": \"1.0\",\n  \"root\": []\n}\n",
+              "config": { "language": "json" }
+            }
+          ],
+          "caption": [{ "type": "text", "value": "A minimal document skeleton" }],
+          "config": { "label": "Listing", "numbered": true }
+        }
+      ]
+    }
+  ]
+}
