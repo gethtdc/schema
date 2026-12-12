@@ -157,8 +157,11 @@ export interface HTDCListNode extends HTDCBlockNodeBase {
 /** A single entry in a list. Restricted to `list.contents`. */
 export interface HTDCListItemNode extends HTDCBlockNodeBase {
     type: "listItem";
-    /** Inline content, optionally followed by one nested list. */
-    contents: Array<HTDCInlineNode | HTDCListNode>;
+    /**
+     * Optional leading inline content followed by flow block nodes.
+     * Inline nodes MUST precede block nodes.
+     */
+    contents: Array<HTDCInlineNode | HTDCFlowBlockNode>;
     config?: HTDCNodeConfig;
 }
 
@@ -220,14 +223,14 @@ export interface HTDCTableRowNode extends HTDCBlockNodeBase {
 /** A header cell. Restricted to `tableRow.contents`. */
 export interface HTDCTableHeaderCellNode extends HTDCBlockNodeBase {
     type: "tableHeaderCell";
-    contents: HTDCInlineNode[];
+    contents: Array<HTDCInlineNode | HTDCFlowBlockNode>;
     config?: HTDCTableCellConfig;
 }
 
 /** A data cell. Restricted to `tableRow.contents`. */
 export interface HTDCTableDataCellNode extends HTDCBlockNodeBase {
     type: "tableDataCell";
-    contents: HTDCInlineNode[];
+    contents: Array<HTDCInlineNode | HTDCFlowBlockNode>;
     config?: HTDCTableCellConfig;
 }
 
@@ -359,6 +362,26 @@ export type HTDCBlockNode =
     | HTDCExtensionNode;
 
 export type HTDCASTNode = HTDCBlockNode | HTDCInlineNode;
+
+/**
+ * A block node that may appear in flow positions, including the contents of
+ * a `listItem` or table cell after any leading inline content.
+ */
+export type HTDCFlowBlockNode =
+    | HTDCSectionNode
+    | HTDCAbstractNode
+    | HTDCBlockquoteNode
+    | HTDCFigureNode
+    | HTDCHeadingNode
+    | HTDCParagraphNode
+    | HTDCCodeBlockNode
+    | HTDCListNode
+    | HTDCTableNode
+    | HTDCBibliographyNode
+    | HTDCImageNode
+    | HTDCLineBreakNode
+    | HTDCThematicBreakNode
+    | HTDCExtensionNode;
 
 /** Block nodes that hold other block nodes. */
 export type HTDCContainerNode =

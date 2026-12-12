@@ -622,6 +622,67 @@ class Validator {
         value.forEach((child, index) => this.validateInline(child, at(path, index)));
     }
 
+    /**
+     * Validate contents that may hold an optional leading run of inline nodes
+     * followed by flow block nodes. Inline nodes after a flow block are
+     * invalid. Used by `listItem` and table cells.
+     */
+    private validateMixedFlowContents(
+        value: unknown,
+        path: string,
+        contentCode: string,
+    ): { hasText: boolean; hasRef: boolean; hasBlock: boolean; text: string } {
+        const result = { hasText: false, hasRef: false, hasBlock: false, text: "" };
+        if (!Array.isArray(value)) {
+            this.error("MISSING_CONTENTS", path, "`contents` is required and must be an array.");
+            return result;
+        }
+
+        let seenBlock = false;
+        value.forEach((child, index) => {
+            const childPath = at(path, index);
+            if (!isRecord(child) || typeof child.type !== "string") {
+                this.error(contentCode, childPath, "Expected an inline node or a flow block node.");
+                return;
+            }
+
+            const type = child.type;
+            if (type === "text" || type === "ref" || type === "citation" || RESERVED_INLINE_TYPES.has(type)) {
+                if (seenBlock) {
+                    this.error(contentCode, childPath, "Inline content must precede block content.");
+                    return;
+                }
+                if (type === "text") {
+                    result.hasText = true;
+                    if (typeof child.value === "string") {
+                        result.text += child.value;
+                    }
+                } else if (type === "ref" || type === "citation") {
+                    // A reference or citation always resolves to text at render time.
+                    result.hasRef = true;
+                }
+                this.validateInline(child, childPath);
+                return;
+            }
+
+            if (FLOW_BLOCK_TYPES.has(type)) {
+                seenBlock = true;
+                result.hasBlock = true;
+                this.validateBlock(child, childPath);
+                return;
+            }
+
+            if (BLOCK_TYPES.has(type)) {
+                this.error(contentCode, childPath, `Restricted node \`${type}\` cannot appear in this position.`);
+                return;
+            }
+
+            this.error("UNKNOWN_INLINE_TYPE", childPath, `Unknown inline node type \`${type}\`.`);
+        });
+
+        return result;
+    }
+
     private validateInline(node: unknown, path: string): void {
         if (!isRecord(node) || typeof node.type !== "string") {
             this.error("INVALID_INLINE_CONTENT", path, "Expected an inline node object with a string `type`.");
@@ -787,62 +848,14 @@ class Validator {
         this.validateCommonBlock(node, path);
 
         const contentsPath = at(path, "contents");
-        const contents = node.contents;
-        if (!Array.isArray(contents)) {
+        if (!Array.isArray(node.contents)) {
             this.error("MISSING_CONTENTS", contentsPath, "`contents` is required and must be an array.");
             return;
         }
+        const result = this.validateMixedFlowContents(node.contents, contentsPath, "INVALID_ITEM_CONTENT");
 
-        let seenNestedList = false;
-        let hasText = false;
-        let hasRef = false;
-        let text = "";
-
-        contents.forEach((child, index) => {
-            const childPath = at(contentsPath, index);
-            if (!isRecord(child) || typeof child.type !== "string") {
-                this.error("INVALID_ITEM_CONTENT", childPath, "Expected inline content or a single nested `list`.");
-                return;
-            }
-
-            if (child.type === "list") {
-                if (seenNestedList) {
-                    this.error("INVALID_ITEM_CONTENT", childPath, "A `listItem` may contain at most one nested `list`.");
-                    return;
-                }
-                seenNestedList = true;
-                this.validateBlock(child, childPath);
-                return;
-            }
-
-            if (child.type === "text" || child.type === "ref" || child.type === "citation" || RESERVED_INLINE_TYPES.has(child.type)) {
-                if (seenNestedList) {
-                    this.error("INVALID_ITEM_CONTENT", childPath, "Inline content must precede the nested `list`.");
-                    return;
-                }
-                if (child.type === "text") {
-                    hasText = true;
-                    if (typeof child.value === "string") {
-                        text += child.value;
-                    }
-                } else if (child.type === "ref" || child.type === "citation") {
-                    // A reference or citation always resolves to text at render time.
-                    hasRef = true;
-                }
-                this.validateInline(child, childPath);
-                return;
-            }
-
-            if (BLOCK_TYPES.has(child.type)) {
-                this.error("INVALID_ITEM_CONTENT", childPath, `Block node \`${child.type}\` is not allowed inside a \`listItem\`.`);
-                return;
-            }
-
-            this.error("UNKNOWN_INLINE_TYPE", childPath, `Unknown inline node type \`${child.type}\`.`);
-        });
-
-        if (!hasRef && (!hasText || text.trim() === "")) {
-            this.error("INVALID_ITEM_CONTENT", contentsPath, "A `listItem` must contain non-whitespace text.");
+        if (!result.hasRef && !result.hasBlock && (!result.hasText || result.text.trim() === "")) {
+            this.error("INVALID_ITEM_CONTENT", contentsPath, "A `listItem` must contain non-whitespace text or flow block content.");
         }
     }
 
@@ -944,7 +957,7 @@ class Validator {
 
     private validateCell(node: Record<string, unknown>, path: string): void {
         const config = this.validateCommonBlock(node, path);
-        this.validateInlineArray(node.contents, at(path, "contents"), false);
+        this.validateMixedFlowContents(node.contents, at(path, "contents"), "INVALID_CELL_CONTENT");
 
         if (config?.scope !== undefined) {
             if (node.type !== "tableHeaderCell") {
