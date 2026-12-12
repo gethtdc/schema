@@ -46,7 +46,7 @@ Only block nodes with a stable identity and a defined reference text may be targ
 | `figure`           | The text of its `caption`, if present              | Its computed figure number when numbered    | `config.label`, default `"Figure"`      |
 | `table`            | The text of its `caption`, if present              | Its computed table number when numbered     | `config.label`, default `"Table"`       |
 
-No other block type is referenceable in version 1.0. Targeting a paragraph, list, image, table cell, extension, bibliography, or bibliography entry is invalid (`INVALID_REF_TARGET`).
+No other block type is referenceable in version 1.0. Targeting a paragraph, list, code block, image, table cell, extension, bibliography, or bibliography entry is invalid (`INVALID_REF_TARGET`).
 
 A section without a leading heading has neither a title nor a number. A figure or table without a caption has no title. A target with `config.numbered: false` has no number. These absences do not make the document invalid; they affect how the requested format resolves (§3).
 

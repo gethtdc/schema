@@ -6,7 +6,7 @@
 
 ---
 
-This document specifies the **block nodes** of the HTDC Schema. Block nodes are the structural elements of a document: sections, headings, paragraphs, lists, tables, figures, images, and bibliographies. They occupy the flow of the document and may contain other block nodes or inline content.
+This document specifies the **block nodes** of the HTDC Schema. Block nodes are the structural elements of a document: sections, headings, paragraphs, code blocks, lists, tables, figures, images, and bibliographies. They occupy the flow of the document and may contain other block nodes or inline content.
 
 Inline text is specified in `03-inlines.md`. Marks (italic, bold, code, and links) are specified in `04-marks.md`.
 
@@ -15,6 +15,8 @@ Version 1.0 defines lists as `list` nodes carrying a required `listType`, with e
 Version 1.0 defines tables with the HTML table structure: a `table` contains row groups, a row group contains rows, and a row contains header or data cells.
 
 Version 1.0 defines section pagination: a section may declare where its page begins and how its pages are numbered.
+
+Version 1.0 defines `codeBlock` nodes for verbatim, preformatted text such as source code.
 
 Version 1.0 defines bibliographies as `bibliography` nodes containing `bibliographyEntry` nodes modeled on BibTeX records.
 
@@ -277,7 +279,35 @@ Headings do not define page breaks. Page breaks are defined at section boundarie
 
 A paragraph whose `contents` array is empty is valid but SHOULD be omitted, because it contributes no content. Producers MUST NOT use empty paragraphs to create vertical space; spacing is a style-profile concern.
 
-## 5. Lists
+## 5. Code blocks
+
+A `codeBlock` is verbatim, preformatted text: source code, configuration, command output, or any other text whose whitespace is significant. Unlike the inline `text` node, a code block preserves spaces, tabs, and line breaks exactly as stored.
+
+```json
+{
+  "type": "codeBlock",
+  "value": "function greet(name) {\n    return `Hello, ${name}`;\n}\n",
+  "config": { "language": "javascript" }
+}
+```
+
+### 5.1 `codeBlock`
+
+| Field               | Required | Notes                                                     |
+|---------------------|----------|-----------------------------------------------------------|
+| `value`             | Yes      | Verbatim text; spaces, tabs, and newlines are preserved   |
+| `config.language`   | No       | Non-empty language identifier, for example `"javascript"` |
+| `config.screenOnly` | No       | Boolean; see §1                                           |
+
+A `codeBlock` is a flow node. It has no `contents` and no inline children. Its `value` is plain Unicode text, not markup: consumers MUST render it literally and MUST NOT interpret it as HTML, Markdown, or any other syntax, or parse inline markup inside it. An empty `value` is valid but contributes nothing and SHOULD be omitted.
+
+Newlines inside `value` are content. A `codeBlock` is the one block type where a producer stores line breaks inside a string rather than using `lineBreak`; the `lineBreak` node separates flow blocks, while a `codeBlock` is a single verbatim unit.
+
+`config.language` names the language for syntax highlighting. It is a hint: a consumer MAY ignore it, and a consumer that does not support the named language MUST still render the text literally. The schema does not define a language inventory; producers SHOULD use a lowercase token such as `javascript`, `python`, `json`, `bash`, `html`, or `plaintext`. An empty language string is invalid (`INVALID_CODE_BLOCK`). Syntax highlighting, themes, line numbering, wrapping, and code typography are style-profile concerns.
+
+A `codeBlock` is neither numbered nor referenceable. To give a code listing a caption or a number, wrap it in a `figure` and set `config.label`, for example `"Listing"`; the figure owns the caption and number.
+
+## 6. Lists
 
 A list is an ordered, unordered, or definition list. A `list` node carries a `listType`, and its entries are `listItem` nodes.
 
@@ -304,14 +334,14 @@ A list is an ordered, unordered, or definition list. A `list` node carries a `li
 }
 ```
 
-### 5.1 `list`
+### 6.1 `list`
 
 | Field            | Required | Notes                                                     |
 |------------------|----------|-----------------------------------------------------------|
 | `contents`       | Yes      | Array of `listItem` nodes, non-empty                       |
 | `listType`       | Yes      | `"unordered"`, `"ordered"`, or `"definition"`              |
 | `config.start`   | No       | Integer ≥ 0; default `1`; only meaningful for ordered lists |
-| `config.marker`  | No       | Ordered marker; default `"decimal"`; see §5.3             |
+| `config.marker`  | No       | Ordered marker; default `"decimal"`; see §6.3             |
 | `config.screenOnly` | No    | Boolean; see §1                                           |
 
 `listType` is REQUIRED. A list without `listType`, or with a value outside the three defined values, is invalid (`INVALID_LIST_TYPE`).
@@ -320,7 +350,7 @@ A list is an ordered, unordered, or definition list. A `list` node carries a `li
 - `"ordered"` — ordered list. Items are introduced by the marker selected by `config.marker`, or by the style profile when `config.marker` is absent.
 - `"definition"` — definition list. Reserved for future revisions of the list model; a producer SHOULD NOT emit it until its item semantics are defined.
 
-### 5.2 `listItem`
+### 6.2 `listItem`
 
 A `listItem` is a single entry in a `list`. It is restricted: it may appear only inside `list.contents`.
 
@@ -337,7 +367,7 @@ A `listItem` MUST NOT contain a `paragraph`, `image`, heading, `figure`, or any 
 
 The marker itself (bullet or ordered marker) is not part of the item's contents. It is generated by the renderer from the list type, the item's position, and the list's `config.marker`.
 
-### 5.3 Ordered-list markers
+### 6.3 Ordered-list markers
 
 `config.marker` selects the ordered marker for an `ordered` list. The following values are defined:
 
@@ -361,17 +391,17 @@ The default is `"decimal"`. A `config.marker` value not in this table is invalid
 
 `config.marker` is a per-list value, so the schema remains usable without a document-level marker palette. A style profile MAY impose cross-list consistency, for example by fixing one marker per intent across the document.
 
-### 5.4 `config.start`
+### 6.4 `config.start`
 
 An ordered list starts its counter at `config.start` (default `1`) and increments by one per item. Each list restarts its counter independently; a nested list is a separate list. `hierarchical-decimal` renders a nested ordered item by prefixing its counter with the counters of its ordered ancestors.
 
-### 5.5 Nesting and mixed lists
+### 6.5 Nesting and mixed lists
 
 Lists may nest: a `listItem` may contain one nested `list`. Each nested list has its own `listType` and, when ordered, its own `config.marker`. Ordered and unordered lists may therefore be mixed at different depths.
 
 The schema does not impose a maximum nesting depth. A style profile MAY impose one; producers targeting a profile MUST respect that profile's limit.
 
-## 6. Tables
+## 7. Tables
 
 Tables follow the HTML table model: a `table` contains row groups, a row group contains rows, and a row contains cells. A cell is either a header cell (`tableHeaderCell`) or a data cell (`tableDataCell`). A table may carry an inline caption and may participate in numbering.
 
@@ -425,7 +455,7 @@ Tables follow the HTML table model: a `table` contains row groups, a row group c
 }
 ```
 
-### 6.1 HTML correspondence
+### 7.1 HTML correspondence
 
 | HTML element or attribute | HTDC Schema |
 |---------------------------|-------------|
@@ -440,7 +470,7 @@ Tables follow the HTML table model: a `table` contains row groups, a row group c
 
 Column groups (`colgroup` and `col`) are not defined in version 1.0, because they exist mainly to carry presentational column widths; a style profile owns column presentation. Tables therefore describe structure and semantics, not layout.
 
-### 6.2 `table`
+### 7.2 `table`
 
 | Field              | Required | Notes                                                   |
 |--------------------|----------|---------------------------------------------------------|
@@ -456,7 +486,7 @@ Column groups (`colgroup` and `col`) are not defined in version 1.0, because the
 
 As with figures, `config.label` supplies the word used in numbering ("Table 1") and `config.numbered` controls whether the table takes part in numbering. The number is assigned at render time and is never stored in the AST.
 
-### 6.3 `tableHead`, `tableBody`, `tableFoot`
+### 7.3 `tableHead`, `tableBody`, `tableFoot`
 
 | Field      | Required | Notes                                |
 |------------|----------|--------------------------------------|
@@ -464,7 +494,7 @@ As with figures, `config.label` supplies the word used in numbering ("Table 1") 
 
 `tableHead` holds header rows, `tableBody` holds body rows, and `tableFoot` holds footer rows. The distinction is semantic: a style profile decides how each group is presented and whether it repeats across pages. Row groups are restricted to `table.contents`.
 
-### 6.4 `tableRow`
+### 7.4 `tableRow`
 
 | Field      | Required | Notes                                |
 |------------|----------|--------------------------------------|
@@ -472,7 +502,7 @@ As with figures, `config.label` supplies the word used in numbering ("Table 1") 
 
 A row MAY mix header and data cells. A header cell in a body row identifies the row, so a table with headers in its first column does not need a separate `tableHead`.
 
-### 6.5 `tableHeaderCell` and `tableDataCell`
+### 7.5 `tableHeaderCell` and `tableDataCell`
 
 | Field               | Required | Notes                                                        |
 |---------------------|----------|--------------------------------------------------------------|
@@ -490,7 +520,7 @@ A row MAY mix header and data cells. A header cell in a body row identifies the 
 
 `tableHeaderCell` and `tableDataCell` contain inline nodes only in version 1.0. A future revision may allow flow content inside cells; until then, a producer that needs multiple paragraphs in a cell MUST use a single inline run or restructure the document.
 
-## 7. Bibliography
+## 8. Bibliography
 
 A bibliography is a structured list of works. HTDC Schema models entries after BibTeX records but stores them as JSON objects with plain Unicode text, not BibTeX or LaTeX source.
 
@@ -514,7 +544,7 @@ A bibliography is a structured list of works. HTDC Schema models entries after B
 }
 ```
 
-### 7.1 `bibliography`
+### 8.1 `bibliography`
 
 | Field               | Required | Notes                                            |
 |---------------------|----------|--------------------------------------------------|
@@ -525,12 +555,12 @@ A `bibliography` is a flow node. It carries no title of its own; a producer that
 
 `bibliography` has no other config fields in version 1.0.
 
-### 7.2 `bibliographyEntry`
+### 8.2 `bibliographyEntry`
 
 | Field               | Required | Notes                                            |
 |---------------------|----------|--------------------------------------------------|
 | `key`               | Yes      | BibTeX citation key; unique across the document  |
-| `entryType`         | Yes      | BibTeX entry type; see §7.3                      |
+| `entryType`         | Yes      | BibTeX entry type; see §8.3                      |
 | `fields`            | Yes      | BibTeX field names mapped to plain strings       |
 | `id`                | No       | Optional document ID; see §1.2                   |
 | `config.screenOnly` | No       | Boolean; see §1                                  |
@@ -539,7 +569,7 @@ A `bibliography` is a flow node. It carries no title of its own; a producer that
 
 `key` identifies the work. It MUST match `[A-Za-z0-9][A-Za-z0-9._:+/-]*`, MUST be non-empty, and MUST be unique among all bibliography entries in the document. Keys are case-sensitive. The key is the value a `citation` node targets (`03-inlines.md` §5); it is not a document ID and is not a `ref` target. Entries are numbered for citation purposes in document order across all bibliographies, starting at 1.
 
-`entryType` MUST be one of the BibTeX entry types in §7.3. Entry types are lower-case.
+`entryType` MUST be one of the BibTeX entry types in §8.3. Entry types are lower-case.
 
 `fields` MUST be an object. Each key MUST be a lower-case BibTeX field name matching `[a-z][a-z0-9-]*`, and each value MUST be a string. At least one field is required. Values are plain Unicode text: the producer MUST resolve or remove LaTeX commands, case-protection braces, math markup, and other BibTeX syntax before storing the value. The schema does not parse field values.
 
@@ -582,7 +612,7 @@ These field names have their BibTeX meanings:
 
 Additional lower-case field names are allowed; a consumer SHOULD preserve them. The schema does not enforce the per-entry-type required fields of BibTeX; a consumer MAY report incomplete entries as its own diagnostic.
 
-### 7.3 Entry types
+### 8.3 Entry types
 
 | Entry type      | Meaning                                            |
 |-----------------|----------------------------------------------------|
@@ -603,9 +633,9 @@ Additional lower-case field names are allowed; a consumer SHOULD preserve them. 
 
 Other BibTeX entry types are invalid in version 1.0 (`INVALID_BIBLIOGRAPHY`). A producer that needs a biblatex-only type may use an extension or wait for a future revision.
 
-## 8. Images
+## 9. Images
 
-### 8.1 `image`
+### 9.1 `image`
 
 An image interspersed in the flow.
 
@@ -629,13 +659,13 @@ An image interspersed in the flow.
 
 An `image` is a flow node and MAY appear anywhere a block is legal. To give an image a caption or a figure number, wrap it in a `figure` (§2.4).
 
-### 8.2 Images inside figures
+### 9.2 Images inside figures
 
 When an `image` is the content of a `figure`, the figure owns the caption and number. The image node itself remains caption-free and only carries `src`, `alt`, and its config.
 
-## 9. Line breaks and thematic breaks
+## 10. Line breaks and thematic breaks
 
-### 9.1 `lineBreak`
+### 10.1 `lineBreak`
 
 An explicit line break in the flow.
 
@@ -645,7 +675,7 @@ An explicit line break in the flow.
 
 A `lineBreak` with `config.count: 2` represents two consecutive line breaks. Producers SHOULD use paragraph boundaries instead of runs of `lineBreak` nodes to express separation between prose blocks; `lineBreak` is for breaks that are part of the content.
 
-### 9.2 `thematicBreak`
+### 10.2 `thematicBreak`
 
 A thematic break between blocks.
 
@@ -655,7 +685,7 @@ A thematic break between blocks.
 
 `thematicBreak` has no content and no config fields in version 1.0. Its visual form is chosen by the style profile.
 
-## 10. Extensions
+## 11. Extensions
 
 The namespaced extension node defined in `06-extensions.md` is a flow node and MAY appear anywhere a block is legal:
 
@@ -665,7 +695,7 @@ The namespaced extension node defined in `06-extensions.md` is a flow node and M
 
 Consumers that do not recognize an extension MUST ignore it and MUST NOT fail validation because of it. A malformed `extension` node is invalid (`INVALID_EXT`).
 
-## 11. Validation and error codes
+## 12. Validation and error codes
 
 The following error codes are produced during block validation. They are part of the public API of this specification and MUST NOT change without a major version bump. Each error carries a JSON Pointer in `path` identifying the offending location.
 
@@ -681,6 +711,7 @@ The following error codes are produced during block validation. They are part of
 | `INVALID_ITEM_CONTENT`   | A `listItem` contains disallowed block content                 |
 | `INVALID_TABLE_STRUCTURE` | A table, row group, or row has an invalid shape or order   |
 | `INVALID_CELL_SPAN`      | `config.colspan` or `config.rowspan` is not an integer ≥ 1  |
+| `INVALID_CODE_BLOCK`     | A `codeBlock` has a missing or non-string `value`, or an empty `config.language` |
 | `INVALID_PAGINATION`     | `config.pagination` is not an object, or one of its fields has an invalid type or value |
 | `INVALID_BIBLIOGRAPHY`   | A `bibliography` or `bibliographyEntry` has an invalid shape, key, entry type, or field |
 | `DUPLICATE_BIBLIOGRAPHY_KEY` | Two bibliography entries declare the same `key`             |
@@ -689,12 +720,13 @@ The following error codes are produced during block validation. They are part of
 | `INVALID_CONFIG`         | A known config field has the wrong type or value            |
 | `INVALID_EXT`            | An `extension` node is missing or malforms its required fields    |
 
-## 12. What this document does not specify
+## 13. What this document does not specify
 
 - Inline content and marks inside block nodes → `03-inlines.md`, `04-marks.md`
 - The resolution of references and numbering → `05-references.md`
 - Citation formatting, citation styles, and punctuation → style profiles
 - Inline citations → `03-inlines.md`; parsing BibTeX or LaTeX source into bibliography entries → producers
+- Syntax highlighting, code themes, line numbering, and code typography → style profiles
 - Extension details → `06-extensions.md`
 - Page breaks and page numbering are defined per section → §2.1.1
 - Visual rules: fonts, spacing, page geometry, and marker glyphs for unordered lists → style profiles
