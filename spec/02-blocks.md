@@ -6,7 +6,7 @@
 
 ---
 
-This document specifies the **block nodes** of the HTDC Schema. Block nodes are the structural elements of a document: sections, headings, paragraphs, lists, tables, figures, and images. They occupy the flow of the document and may contain other block nodes or inline content.
+This document specifies the **block nodes** of the HTDC Schema. Block nodes are the structural elements of a document: sections, headings, paragraphs, lists, tables, figures, images, and bibliographies. They occupy the flow of the document and may contain other block nodes or inline content.
 
 Inline text is specified in `03-inlines.md`. Marks (italic, bold, code, and links) are specified in `04-marks.md`.
 
@@ -15,6 +15,8 @@ Version 1.0 defines lists as `list` nodes carrying a required `listType`, with e
 Version 1.0 defines tables with the HTML table structure: a `table` contains row groups, a row group contains rows, and a row contains header or data cells.
 
 Version 1.0 defines section pagination: a section may declare where its page begins and how its pages are numbered.
+
+Version 1.0 defines bibliographies as `bibliography` nodes containing `bibliographyEntry` nodes modeled on BibTeX records.
 
 ## 1. Common node shape
 
@@ -66,6 +68,7 @@ Block nodes fall into two categories:
 - `tableHead`, `tableBody`, and `tableFoot` only inside `table.contents`.
 - `tableRow` only inside the contents of a row group (`tableHead`, `tableBody`, or `tableFoot`).
 - `tableHeaderCell` and `tableDataCell` only inside `tableRow.contents`.
+- `bibliographyEntry` only inside `bibliography.contents`.
 - A nested `list` inside a `listItem` is a flow node, but the `listItem` itself remains restricted.
 
 A restricted node appearing anywhere else is invalid (`INVALID_NODE_POSITION`).
@@ -487,9 +490,122 @@ A row MAY mix header and data cells. A header cell in a body row identifies the 
 
 `tableHeaderCell` and `tableDataCell` contain inline nodes only in version 1.0. A future revision may allow flow content inside cells; until then, a producer that needs multiple paragraphs in a cell MUST use a single inline run or restructure the document.
 
-## 7. Images
+## 7. Bibliography
 
-### 7.1 `image`
+A bibliography is a structured list of works. HTDC Schema models entries after BibTeX records but stores them as JSON objects with plain Unicode text, not BibTeX or LaTeX source.
+
+```json
+{
+  "type": "bibliography",
+  "id": "bibliography",
+  "contents": [
+    {
+      "type": "bibliographyEntry",
+      "key": "knuth1984",
+      "entryType": "book",
+      "fields": {
+        "author": "Donald E. Knuth",
+        "title": "The TeXbook",
+        "publisher": "Addison-Wesley",
+        "year": "1984"
+      }
+    }
+  ]
+}
+```
+
+### 7.1 `bibliography`
+
+| Field               | Required | Notes                                            |
+|---------------------|----------|--------------------------------------------------|
+| `contents`          | Yes      | Array of `bibliographyEntry` nodes, non-empty    |
+| `config.screenOnly` | No       | Boolean; see §1                                  |
+
+A `bibliography` is a flow node. It carries no title of its own; a producer that wants a heading places a heading node before it. The style profile decides how entries are formatted, ordered, and labeled. The order of `contents` is the stored order; a style profile MAY reorder entries for a citation style.
+
+`bibliography` has no other config fields in version 1.0.
+
+### 7.2 `bibliographyEntry`
+
+| Field               | Required | Notes                                            |
+|---------------------|----------|--------------------------------------------------|
+| `key`               | Yes      | BibTeX citation key; unique across the document  |
+| `entryType`         | Yes      | BibTeX entry type; see §7.3                      |
+| `fields`            | Yes      | BibTeX field names mapped to plain strings       |
+| `id`                | No       | Optional document ID; see §1.2                   |
+| `config.screenOnly` | No       | Boolean; see §1                                  |
+
+`bibliographyEntry` nodes may appear only in `bibliography.contents`.
+
+`key` identifies the work. It MUST match `[A-Za-z0-9][A-Za-z0-9._:+/-]*`, MUST be non-empty, and MUST be unique among all bibliography entries in the document. Keys are case-sensitive. The key is the value a `citation` node targets (`03-inlines.md` §5); it is not a document ID and is not a `ref` target. Entries are numbered for citation purposes in document order across all bibliographies, starting at 1.
+
+`entryType` MUST be one of the BibTeX entry types in §7.3. Entry types are lower-case.
+
+`fields` MUST be an object. Each key MUST be a lower-case BibTeX field name matching `[a-z][a-z0-9-]*`, and each value MUST be a string. At least one field is required. Values are plain Unicode text: the producer MUST resolve or remove LaTeX commands, case-protection braces, math markup, and other BibTeX syntax before storing the value. The schema does not parse field values.
+
+`author` and `editor` use BibTeX's `and`-separated name-list form. `pages` uses BibTeX's range notation (for example `"1--10"`). The schema treats both as opaque strings; a consumer MAY parse them.
+
+These field names have their BibTeX meanings:
+
+| Field          | Meaning                              | Example                                      |
+|----------------|--------------------------------------|----------------------------------------------|
+| `author`       | Author name list                     | `"Donald E. Knuth and Leslie Lamport"`       |
+| `editor`       | Editor name list                     | `"Donald E. Knuth"`                          |
+| `title`        | Title of the work                    | `"The TeXbook"`                              |
+| `year`         | Year of publication                  | `"1984"`                                     |
+| `journal`      | Journal name (article)               | `"Acta Informatica"`                         |
+| `booktitle`    | Book or proceedings title            | `"Proceedings of the Symposium"`             |
+| `publisher`    | Publisher                            | `"Addison-Wesley"`                           |
+| `address`      | Publisher or organization address    | `"Reading, MA"`                              |
+| `edition`      | Edition                              | `"2"`                                        |
+| `volume`       | Volume                               | `"12"`                                       |
+| `number`       | Issue or report number               | `"3"`                                        |
+| `pages`        | Page range                           | `"1--10"`                                    |
+| `month`        | Month                                | `"July"`                                     |
+| `note`         | Free-form note                       | `"Translated by the author"`                 |
+| `url`          | URL                                  | `"https://example.com"`                      |
+| `doi`          | DOI                                  | `"10.1000/xyz123"`                           |
+| `isbn`         | ISBN                                 | `"978-0-201-13447-6"`                        |
+| `issn`         | ISSN                                 | `"0001-0782"`                                |
+| `school`       | School (thesis)                      | `"Stanford University"`                      |
+| `institution`  | Institution (technical report)       | `"Bell Labs"`                                |
+| `organization` | Organization                         | `"ACM"`                                      |
+| `howpublished` | Publication description              | `"Web"`                                      |
+| `chapter`      | Chapter number                       | `"3"`                                        |
+| `series`       | Series name                          | `"Lecture Notes in Computer Science"`        |
+| `type`         | Type of work                         | `"Technical Report"`                         |
+| `eprint`       | Eprint identifier                    | `"arXiv:1234.5678"`                          |
+| `eprinttype`   | Eprint archive                       | `"arXiv"`                                    |
+| `urldate`      | Date the URL was accessed            | `"2026-12-11"`                                |
+| `language`     | Language                             | `"en"`                                       |
+| `crossref`     | Key of a related entry               | `"knuth1984"`                                |
+
+Additional lower-case field names are allowed; a consumer SHOULD preserve them. The schema does not enforce the per-entry-type required fields of BibTeX; a consumer MAY report incomplete entries as its own diagnostic.
+
+### 7.3 Entry types
+
+| Entry type      | Meaning                                            |
+|-----------------|----------------------------------------------------|
+| `article`       | Journal article                                    |
+| `book`          | Book with a publisher                              |
+| `booklet`       | Printed work without a publisher                   |
+| `conference`    | Conference paper; equivalent to `inproceedings`    |
+| `inbook`        | Part or chapter of a book                          |
+| `incollection`  | Part of a book with its own title                  |
+| `inproceedings` | Conference proceedings paper                       |
+| `manual`        | Technical documentation                            |
+| `mastersthesis` | Master's thesis                                    |
+| `misc`          | Work that does not fit another type                |
+| `phdthesis`     | Doctoral thesis                                    |
+| `proceedings`   | Conference proceedings                             |
+| `techreport`    | Technical report                                   |
+| `unpublished`   | Work not formally published                        |
+
+Other BibTeX entry types are invalid in version 1.0 (`INVALID_BIBLIOGRAPHY`). A producer that needs a biblatex-only type may use an extension or wait for a future revision.
+
+## 8. Images
+
+### 8.1 `image`
 
 An image interspersed in the flow.
 
@@ -513,13 +629,13 @@ An image interspersed in the flow.
 
 An `image` is a flow node and MAY appear anywhere a block is legal. To give an image a caption or a figure number, wrap it in a `figure` (§2.4).
 
-### 7.2 Images inside figures
+### 8.2 Images inside figures
 
 When an `image` is the content of a `figure`, the figure owns the caption and number. The image node itself remains caption-free and only carries `src`, `alt`, and its config.
 
-## 8. Line breaks and thematic breaks
+## 9. Line breaks and thematic breaks
 
-### 8.1 `lineBreak`
+### 9.1 `lineBreak`
 
 An explicit line break in the flow.
 
@@ -529,7 +645,7 @@ An explicit line break in the flow.
 
 A `lineBreak` with `config.count: 2` represents two consecutive line breaks. Producers SHOULD use paragraph boundaries instead of runs of `lineBreak` nodes to express separation between prose blocks; `lineBreak` is for breaks that are part of the content.
 
-### 8.2 `thematicBreak`
+### 9.2 `thematicBreak`
 
 A thematic break between blocks.
 
@@ -539,7 +655,7 @@ A thematic break between blocks.
 
 `thematicBreak` has no content and no config fields in version 1.0. Its visual form is chosen by the style profile.
 
-## 9. Extensions
+## 10. Extensions
 
 The namespaced extension node defined in `06-extensions.md` is a flow node and MAY appear anywhere a block is legal:
 
@@ -549,7 +665,7 @@ The namespaced extension node defined in `06-extensions.md` is a flow node and M
 
 Consumers that do not recognize an extension MUST ignore it and MUST NOT fail validation because of it. A malformed `extension` node is invalid (`INVALID_EXT`).
 
-## 10. Validation and error codes
+## 11. Validation and error codes
 
 The following error codes are produced during block validation. They are part of the public API of this specification and MUST NOT change without a major version bump. Each error carries a JSON Pointer in `path` identifying the offending location.
 
@@ -566,15 +682,19 @@ The following error codes are produced during block validation. They are part of
 | `INVALID_TABLE_STRUCTURE` | A table, row group, or row has an invalid shape or order   |
 | `INVALID_CELL_SPAN`      | `config.colspan` or `config.rowspan` is not an integer ≥ 1  |
 | `INVALID_PAGINATION`     | `config.pagination` is not an object, or one of its fields has an invalid type or value |
+| `INVALID_BIBLIOGRAPHY`   | A `bibliography` or `bibliographyEntry` has an invalid shape, key, entry type, or field |
+| `DUPLICATE_BIBLIOGRAPHY_KEY` | Two bibliography entries declare the same `key`             |
 | `INVALID_IMAGE_SRC`      | An `image` has a missing or empty `src`                       |
 | `INVALID_IMAGE_WIDTH`    | `config.width` is not a number in `(0, 1]`                  |
 | `INVALID_CONFIG`         | A known config field has the wrong type or value            |
 | `INVALID_EXT`            | An `extension` node is missing or malforms its required fields    |
 
-## 11. What this document does not specify
+## 12. What this document does not specify
 
 - Inline content and marks inside block nodes → `03-inlines.md`, `04-marks.md`
 - The resolution of references and numbering → `05-references.md`
+- Citation formatting, citation styles, and punctuation → style profiles
+- Inline citations → `03-inlines.md`; parsing BibTeX or LaTeX source into bibliography entries → producers
 - Extension details → `06-extensions.md`
 - Page breaks and page numbering are defined per section → §2.1.1
 - Visual rules: fonts, spacing, page geometry, and marker glyphs for unordered lists → style profiles
