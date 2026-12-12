@@ -856,6 +856,9 @@ class Validator {
         path: string,
         config: Record<string, unknown> | undefined,
     ): void {
+        const listType = node.listType;
+        const ordered = listType === "ordered";
+        const definition = listType === "definition";
         const contentsPath = at(path, "contents");
         const contents = node.contents;
         if (!Array.isArray(contents)) {
@@ -868,7 +871,7 @@ class Validator {
                 if (!isRecord(child) || typeof child.type !== "string") {
                     this.error("UNKNOWN_NODE_TYPE", childPath, "Expected a `listItem` node.");
                 } else if (child.type === "listItem") {
-                    this.validateListItem(child, childPath);
+                    this.validateListItem(child, childPath, definition);
                 } else if (BLOCK_TYPES.has(child.type) || INLINE_TYPES.has(child.type)) {
                     this.error("INVALID_NODE_POSITION", childPath, "Only `listItem` nodes may appear in `list.contents`.");
                 } else {
@@ -877,8 +880,6 @@ class Validator {
             });
         }
 
-        const listType = node.listType;
-        const ordered = listType === "ordered";
         if (typeof listType !== "string" || !LIST_TYPES.has(listType)) {
             this.error("INVALID_LIST_TYPE", at(path, "listType"), "`listType` must be `unordered`, `ordered`, or `definition`.");
         }
@@ -934,7 +935,7 @@ class Validator {
         return Array.isArray(value.contents) && this.containsFootnote(value.contents);
     }
 
-    private validateListItem(node: Record<string, unknown>, path: string): void {
+    private validateListItem(node: Record<string, unknown>, path: string, definition: boolean): void {
         this.validateCommonBlock(node, path);
 
         const contentsPath = at(path, "contents");
@@ -943,8 +944,32 @@ class Validator {
             return;
         }
         const result = this.validateMixedFlowContents(node.contents, contentsPath, "INVALID_ITEM_CONTENT");
+        const hasTerm = result.hasRef || (result.hasText && result.text.trim() !== "");
 
-        if (!result.hasRef && !result.hasBlock && (!result.hasText || result.text.trim() === "")) {
+        if (definition) {
+            if (!hasTerm && !result.hasBlock) {
+                this.error(
+                    "INVALID_ITEM_CONTENT",
+                    contentsPath,
+                    "A definition-list `listItem` must contain a term and a description.",
+                );
+            } else if (!hasTerm) {
+                this.error(
+                    "INVALID_ITEM_CONTENT",
+                    contentsPath,
+                    "A definition-list `listItem` must begin with a non-empty term.",
+                );
+            } else if (!result.hasBlock) {
+                this.error(
+                    "INVALID_ITEM_CONTENT",
+                    contentsPath,
+                    "A definition-list `listItem` must contain at least one description block.",
+                );
+            }
+            return;
+        }
+
+        if (!hasTerm && !result.hasBlock) {
             this.error("INVALID_ITEM_CONTENT", contentsPath, "A `listItem` must contain non-whitespace text or flow block content.");
         }
     }

@@ -171,7 +171,9 @@ export interface HTDCListNode extends HTDCBlockNodeBase {
 export interface HTDCListItemNode extends HTDCBlockNodeBase {
     type: "listItem";
     /**
-     * Optional leading inline content followed by flow block nodes.
+     * In an unordered or ordered list, optional leading inline content
+     * followed by flow block nodes. In a definition list, the inline run is
+     * the required term and the flow blocks are the required description.
      * Inline nodes MUST precede block nodes.
      */
     contents: Array<HTDCInlineNode | HTDCFlowBlockNode>;
