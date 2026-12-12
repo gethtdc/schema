@@ -8,6 +8,7 @@ Each file in this directory is a complete HTDC Doc that conforms to **HTDC Schem
 | `article.json`    | A full paper: abstract, sections, headings, figures, blockquote, marks, link, and screen-only content |
 | `code-block.json` | A `codeBlock` with verbatim whitespace, an assigned language, and a listing wrapped in a numbered figure |
 | `rich-containers.json` | Flow block content inside list items and table cells: paragraphs, code blocks, and nested lists after optional leading inline text |
+| `footnotes.json` | Footnote markers in paragraphs, lists, and a table cell, with forward references, a repeated reference, and multi-block note content |
 | `lists.json`      | Unordered, ordered, nested, mixed, and hierarchically numbered lists |
 | `tables.json`     | HTML-style tables: caption, row groups, rows, header and data cells, scope, colspan, and rowspan |
 | `pagination.json` | Section pagination: new-page, continuous, and odd-page breaks, counter restarts, Roman and decimal formats, and hidden page numbers |
