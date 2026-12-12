@@ -112,7 +112,7 @@ export interface HTDCParagraphNode extends HTDCBlockNodeBase {
 
 export type HTDCListType = "unordered" | "ordered" | "definition";
 
-/** Ordered markers defined by `02-blocks.md` §5.3. */
+/** Ordered-list markers defined by version 1.0. */
 export type HTDCOrderedListMarker =
     | "decimal"
     | "decimal-parenthesis"
@@ -220,6 +220,80 @@ export interface HTDCTableDataCellNode extends HTDCBlockNodeBase {
 
 export type HTDCTableCellNode = HTDCTableHeaderCellNode | HTDCTableDataCellNode;
 
+/** BibTeX entry types accepted in version 1.0. */
+export type HTDCBibtexEntryType =
+    | "article"
+    | "book"
+    | "booklet"
+    | "conference"
+    | "inbook"
+    | "incollection"
+    | "inproceedings"
+    | "manual"
+    | "mastersthesis"
+    | "misc"
+    | "phdthesis"
+    | "proceedings"
+    | "techreport"
+    | "unpublished";
+
+/**
+ * BibTeX field names mapped to plain strings. The listed names have their
+ * BibTeX meanings; additional lower-case field names are allowed.
+ */
+export interface HTDCBibliographyFields {
+    author?: string;
+    editor?: string;
+    title?: string;
+    year?: string;
+    journal?: string;
+    booktitle?: string;
+    publisher?: string;
+    address?: string;
+    edition?: string;
+    volume?: string;
+    number?: string;
+    pages?: string;
+    month?: string;
+    note?: string;
+    url?: string;
+    doi?: string;
+    isbn?: string;
+    issn?: string;
+    school?: string;
+    institution?: string;
+    organization?: string;
+    howpublished?: string;
+    chapter?: string;
+    series?: string;
+    type?: string;
+    eprint?: string;
+    eprinttype?: string;
+    urldate?: string;
+    language?: string;
+    crossref?: string;
+    [field: string]: string | undefined;
+}
+
+/** A single BibTeX-based bibliography entry. Restricted to `bibliography.contents`. */
+export interface HTDCBibliographyEntryNode extends HTDCBlockNodeBase {
+    type: "bibliographyEntry";
+    /** BibTeX citation key; unique across the document. */
+    key: string;
+    /** BibTeX entry type. */
+    entryType: HTDCBibtexEntryType;
+    /** BibTeX field names mapped to plain strings. */
+    fields: HTDCBibliographyFields;
+    config?: HTDCNodeConfig;
+}
+
+/** A structured bibliography. */
+export interface HTDCBibliographyNode extends HTDCBlockNodeBase {
+    type: "bibliography";
+    contents: HTDCBibliographyEntryNode[];
+    config?: HTDCNodeConfig;
+}
+
 export interface HTDCImageConfig extends HTDCNodeConfig {
     /** Width as a fraction of the text column: greater than 0 and at most 1. */
     width?: number;
@@ -263,6 +337,8 @@ export type HTDCBlockNode =
     | HTDCTableSectionNode
     | HTDCTableRowNode
     | HTDCTableCellNode
+    | HTDCBibliographyNode
+    | HTDCBibliographyEntryNode
     | HTDCImageNode
     | HTDCLineBreakNode
     | HTDCThematicBreakNode
@@ -279,4 +355,5 @@ export type HTDCContainerNode =
     | HTDCListNode
     | HTDCTableNode
     | HTDCTableSectionNode
-    | HTDCTableRowNode;
+    | HTDCTableRowNode
+    | HTDCBibliographyNode;

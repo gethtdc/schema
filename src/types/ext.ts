@@ -1,4 +1,4 @@
-/** The namespaced extension node defined by `06-extensions.md`. */
+/** The namespaced extension node. */
 export interface HTDCExtensionNode {
     type: "extension";
     /** Lowercase ASCII namespace matching `[a-z0-9-]+`. */
