@@ -92,10 +92,12 @@ HTDC Schema is a standard for the structure of hypertext documents with metadata
 |-------------|---------------------------|----------------------------------------------------|----------------|
 | Envelope    | Top-level document fields | `schemaVersion`, `meta`, `root`                    | `01-envelope`  |
 | Meta        | Document metadata         | `title`, `subtitle`, `authors`, `date`, `lang`, `keywords`, `filename` | `01-envelope`  |
-| Block node  | Structural content        | `section`, `abstract`, `blockquote`, `figure`, `heading1`–`heading4`, `paragraph`, `list`, `listItem`, `table`, `tableHead`, `tableBody`, `tableFoot`, `tableRow`, `tableHeaderCell`, `tableDataCell`, `image`, `lineBreak`, `thematicBreak`, `extension` | `02-blocks` |
+| Block node  | Structural content        | `section`, `abstract`, `blockquote`, `figure`, `heading1`–`heading4`, `paragraph`, `list`, `listItem`, `table`, `tableHead`, `tableBody`, `tableFoot`, `tableRow`, `tableHeaderCell`, `tableDataCell`, `bibliography`, `bibliographyEntry`, `image`, `lineBreak`, `thematicBreak`, `extension` | `02-blocks` |
 | Pagination  | Section page breaks and page numbering | `section.config.pagination`                    | `02-blocks`    |
-| Inline node | Content within blocks     | `text`, `ref`                                      | `03-inlines`   |
+| Bibliography | BibTeX-based reference entries | `bibliography`, `bibliographyEntry`               | `02-blocks`    |
+| Inline node | Content within blocks     | `text`, `ref`, `citation`                          | `03-inlines`   |
 | Reference   | Inline cross-reference to a document node | `ref`                              | `05-references` |
+| Citation    | Inline citation of bibliography entries | `citation`                            | `03-inlines`   |
 | Mark        | Inline annotation         | `italic`, `bold`, `code`, `link`                   | `04-marks`     |
 
 ## 3. Terminology
@@ -113,6 +115,10 @@ The key words **MUST**, **MUST NOT**, **REQUIRED**, **SHALL**, **SHALL NOT**, **
 **ID** — A string identifier attached to a node, used as a target for references. IDs are document-scoped and MUST be unique within a document.
 
 **Reference** — An inline `ref` node that points to a referenceable block node by ID, deferring text resolution to render time. Links are marks, not references.
+
+**Bibliography** — A `bibliography` block containing `bibliographyEntry` nodes. Entries follow BibTeX entry-type and field names but store plain Unicode text, not BibTeX or LaTeX source.
+
+**Citation** — An inline `citation` node that points to one or more bibliography entries by key and defers citation text to render time.
 
 **Producer** — Any process that emits an HTDC Doc.
 
