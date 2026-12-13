@@ -95,11 +95,11 @@ HTDC Schema is a standard for the structure of hypertext documents with metadata
 | Block node  | Structural content        | `section`, `abstract`, `blockquote`, `figure`, `heading1`–`heading4`, `tableOfContents`, `paragraph`, `codeBlock`, `footnote`, `list`, `listItem`, `table`, `tableHead`, `tableBody`, `tableFoot`, `tableRow`, `tableHeaderCell`, `tableDataCell`, `bibliography`, `bibliographyEntry`, `image`, `lineBreak`, `thematicBreak`, `extension` | `02-blocks` |
 | Pagination  | Section page breaks and page numbering | `section.config.pagination`                    | `02-blocks`    |
 | Bibliography | BibTeX-based reference entries | `bibliography`, `bibliographyEntry`               | `02-blocks`    |
-| Inline node | Content within blocks     | `text`, `ref`, `citation`, `footnoteRef`           | `03-inlines`   |
+| Inline node | Content within blocks     | `text`, `lineBreak`, `ref`, `citation`, `footnoteRef` | `03-inlines`   |
 | Reference   | Inline cross-reference to a document node | `ref`                              | `05-references` |
 | Citation    | Inline citation of bibliography entries | `citation`                            | `03-inlines`   |
 | Footnote    | Numbered note attached to inline text | `footnote`, `footnoteRef`             | `02-blocks`, `03-inlines` |
-| Mark        | Inline annotation         | `italic`, `bold`, `code`, `link`                   | `04-marks`     |
+| Mark        | Inline annotation         | `italic`, `bold`, `code`, `link`, `subscript`, `superscript` | `04-marks` |
 
 ## 3. Terminology
 

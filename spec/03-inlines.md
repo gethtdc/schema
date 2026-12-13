@@ -6,11 +6,11 @@
 
 ---
 
-This document specifies the **inline nodes** of the HTDC Schema. Inline nodes carry or resolve the text of a block and occur only inside blocks that accept inline content. They do not occupy the document flow and cannot contain block nodes.
+This document specifies the **inline nodes** of the HTDC Schema. Inline nodes carry or resolve the text of a block and occur only inside blocks that accept inline content. With the exception of `lineBreak`, which is also a flow node, they do not occupy the document flow, and no inline node can contain block nodes.
 
-Version 1.0 defines four inline nodes: `text`, which carries literal text; `ref`, which points to a block node and resolves to text at render time; `citation`, which points to bibliography entries and resolves to a citation string at render time; and `footnoteRef`, which points to a footnote definition and resolves to a footnote marker at render time.
+Version 1.0 defines five inline nodes: `text`, which carries literal text; `lineBreak`, which breaks a line within the owning block; `ref`, which points to a block node and resolves to text at render time; `citation`, which points to bibliography entries and resolves to a citation string at render time; and `footnoteRef`, which points to a footnote definition and resolves to a footnote marker at render time.
 
-Marks (italic, bold, code, link) are specified in `04-marks.md`. Reference targets and resolution are specified in `05-references.md`. Bibliography entries and citation keys are specified in `02-blocks.md` §8.
+Marks (italic, bold, code, link, subscript, and superscript) are specified in `04-marks.md`. Reference targets and resolution are specified in `05-references.md`. Bibliography entries and citation keys are specified in `02-blocks.md` §8.
 
 ## 1. Inline content model
 
@@ -23,9 +23,10 @@ Marks (italic, bold, code, link) are specified in `04-marks.md`. Reference targe
 | `listItem`     | `contents`   | Leading inline text, then flow block nodes  |
 | `figure`   | `caption`    | Optional caption                           |
 | `table`    | `caption`    | Optional table caption                     |
+| `tableOfContents` | `title` | Optional list title                       |
 | `tableHeaderCell`, `tableDataCell` | `contents`   | Leading inline content, then flow block nodes; may be empty |
 
-Inline nodes are rendered in array order. Concatenating their rendered text produces the text of the owning block, with marks applied per inline node.
+Inline nodes are rendered in array order. Concatenating their rendered text produces the text of the owning block, with marks applied per inline node. A `lineBreak` contributes a line break rather than text.
 
 Inline content MUST NOT contain a block node. A `list`, `paragraph`, `image`, heading, or any other block node in an inline position is invalid (`INVALID_INLINE_CONTENT`). The `contents` of a `listItem` or a table cell is a mixed container and is not itself an inline position; its leading inline run is validated as inline content and its flow block nodes are validated as blocks.
 
@@ -33,18 +34,20 @@ Whether an inline array may be empty is determined by the owning block. A headin
 
 ## 2. Common inline shape
 
-Every inline node is a JSON object with the following fields:
+Every inline node is a JSON object with a string `type`. Inline nodes that render text also accept a `marks` array:
 
 | Field   | Type     | Required | Purpose                          |
 |---------|----------|----------|----------------------------------|
 | `type`  | `string` | **Yes**  | Discriminator; identifies the node |
 | `marks` | `array`  | No       | Marks applied to the node        |
 
-`marks` is a flat array of mark objects, specified in `04-marks.md`. When a node carries no marks, `marks` MUST be omitted rather than emitted as an empty array. An empty `marks` array is valid but SHOULD be normalized away.
+`marks` is a flat array of mark objects, specified in `04-marks.md`. When a node carries no marks, `marks` MUST be omitted rather than emitted as an empty array. An empty `marks` array is valid but SHOULD be normalized away. The inline `lineBreak` node has no text to annotate and does not define `marks`; a `marks` field on it has no meaning and is ignored.
 
 Unknown fields on an inline node MUST be ignored, so that a future minor version can add an optional field without invalidating existing documents.
 
-## 3. `text`
+## 3. Text and line breaks
+
+### 3.1 `text`
 
 `text` carries a run of document text.
 
@@ -65,7 +68,30 @@ Unknown fields on an inline node MUST be ignored, so that a future minor version
 
 Adjacent text nodes with identical marks SHOULD be merged into a single node. This is a normalization rule, not a validity rule: a document with adjacent mergeable text nodes is still valid.
 
-`value` is plain Unicode text. It is not markup, is not interpreted as HTML, Markdown, or any other syntax, and MUST be rendered literally. A producer that needs a hard line break uses the `lineBreak` block node (`02-blocks.md` §10.1) rather than a newline inside `value`.
+`value` is plain Unicode text. It is not markup, is not interpreted as HTML, Markdown, or any other syntax, and MUST be rendered literally. A producer that needs a hard line break uses the inline `lineBreak` node (`§3.2`) rather than a newline inside `value`. Between blocks, the flow `lineBreak` node is specified in `02-blocks.md` §10.1.
+
+### 3.2 `lineBreak`
+
+`lineBreak` is an explicit line break. It is the one node type valid in both inline and flow positions: in an inline position it breaks the line inside its owning block without ending the block, and in a flow position it separates adjacent blocks. The flow position is specified in `02-blocks.md` §10.1.
+
+```json
+{
+  "type": "paragraph",
+  "contents": [
+    { "type": "text", "value": "First line." },
+    { "type": "lineBreak" },
+    { "type": "text", "value": "Second line of the same paragraph." }
+  ]
+}
+```
+
+| Field          | Required | Notes                    |
+|----------------|----------|--------------------------|
+| `config.count` | No       | Integer ≥ 1; default `1` |
+
+`config.count: 2` represents two consecutive line breaks. The field has the same meaning in both positions. Producers SHOULD use paragraph boundaries instead of runs of `lineBreak` nodes to separate prose blocks, and SHOULD use `config.count` rather than repeated nodes for multiple consecutive breaks.
+
+An inline `lineBreak` produces no text, creates no ID, and is not a reference target. Because it produces no text, it does not define marks. In a `listItem` or table cell, a `lineBreak` before the first flow block belongs to the leading inline run; a `lineBreak` after a flow block is a flow node.
 
 ## 4. `ref`
 
@@ -150,6 +176,7 @@ Inline nodes MAY appear only in the fields listed in §1:
 - `listItem` `contents`, before the first flow block node (this is the term in a definition list)
 - `figure` `caption`
 - `table` `caption`
+- `tableOfContents` `title`
 - `tableHeaderCell` and `tableDataCell` `contents`, before the first flow block node
 
 Inline nodes MUST NOT appear at the top level of `root`, inside `section`, `abstract`, `blockquote`, or `figure` `contents`, inside a `tableHead`, `tableBody`, `tableFoot`, or `tableRow`, or as the `contents` of a `list` or `table`. Such a placement is invalid (`INVALID_NODE_POSITION`).
@@ -174,8 +201,9 @@ The following error codes are produced during inline validation. They are part o
 | `INVALID_CITATION_FORMAT` | A `citation` `format` is present and is not `"numeric"`, `"author-year"`, or `"key"` |
 | `UNRESOLVED_CITATION`    | A `citation` key does not resolve to a bibliography entry |
 | `INVALID_FOOTNOTE_REF_TARGET` | A `footnoteRef` `target` is missing, malformed, unresolved, or not a `footnote` |
+| `INVALID_CONFIG`         | An inline `lineBreak` `config` is not an object, or `config.count` is not an integer ≥ 1 |
 
-`INVALID_MARKS` and the mark-specific codes are defined in `04-marks.md`. `INVALID_NODE_POSITION` and `INVALID_ITEM_CONTENT` are shared with `02-blocks.md`. `INVALID_REF_TARGET` and `INVALID_REF_FORMAT` are defined in `05-references.md`. `UNRESOLVED_CITATION` is resolved against the bibliography keys defined in `02-blocks.md` §8.2. `INVALID_FOOTNOTE` is defined in `02-blocks.md` §13.
+`INVALID_MARKS` and the mark-specific codes are defined in `04-marks.md`. `INVALID_NODE_POSITION` and `INVALID_ITEM_CONTENT` are shared with `02-blocks.md`. `INVALID_REF_TARGET` and `INVALID_REF_FORMAT` are defined in `05-references.md`. `UNRESOLVED_CITATION` is resolved against the bibliography keys defined in `02-blocks.md` §8.2. `INVALID_FOOTNOTE` is defined in `02-blocks.md` §13. `INVALID_CONFIG` is shared with `02-blocks.md` §13.
 
 ## 9. What this document does not specify
 
@@ -185,5 +213,6 @@ The following error codes are produced during inline validation. They are part o
 - Bibliography entry types, fields, and keys → `02-blocks.md` §8
 - Footnote contents, numbering, and placement → `02-blocks.md` §11
 - Citation punctuation, styles, and rendering → style profiles
+- Line-break typography, such as line height and spacing → style profiles
 - Normalization of text and marks → `08-normalization.md`
 - Conformance fixtures and the full error code registry → `09-conformance.md`
