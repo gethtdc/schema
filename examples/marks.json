@@ -64,7 +64,29 @@
         },
         {
           "type": "heading2",
+          "contents": [{ "type": "text", "value": "Subscript and superscript" }]
+        },
+        {
+          "type": "paragraph",
+          "contents": [
+            { "type": "text", "value": "Water is H" },
+            { "type": "text", "value": "2", "marks": [{ "type": "subscript" }] },
+            { "type": "text", "value": "O, and the area is 3" },
+            { "type": "text", "value": "2", "marks": [{ "type": "superscript" }] },
+            { "type": "text", "value": " square metres." }
+          ]
+        },
+        {
+          "type": "heading2",
           "contents": [{ "type": "text", "value": "Line breaks" }]
+        },
+        {
+          "type": "paragraph",
+          "contents": [
+            { "type": "text", "value": "An inline break keeps this in one paragraph." },
+            { "type": "lineBreak" },
+            { "type": "text", "value": "This is the second line of the same paragraph." }
+          ]
         },
         {
           "type": "paragraph",
