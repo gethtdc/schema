@@ -16,7 +16,7 @@ Each file in this directory is a complete HTDC Doc that conforms to **HTDC Schem
 | `table-of-contents.json` | A generated table of contents with inline title content, a custom depth that includes level 4 headings, and body and appendix headings resolved at render time |
 | `references.json` | Inline `ref` nodes: section, heading, figure, and table targets, `label`, `number`, and `title` formats, marks on resolved text, forward references, and references inside list items |
 | `bibliography.json` | A `bibliography` block: BibTeX entry types and field names stored as plain JSON strings, plus `citation` nodes that resolve forward to entries by key |
-| `marks.json`      | `italic`, `bold`, `code`, `link`, combinations, `lineBreak`, and `thematicBreak` |
+| `marks.json`      | `italic`, `bold`, `code`, `link`, `subscript`, `superscript`, combinations, inline and flow `lineBreak`, and `thematicBreak` |
 | `extensions.json` | Namespaced `extension` nodes and `config.screenOnly`                      |
 
 The examples are illustrative, not normative. The specification in [`../spec`](../spec) is the authority for what each construct means and which constraints it must satisfy.
