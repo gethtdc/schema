@@ -47,6 +47,7 @@ const FLOW_BLOCK_TYPES: ReadonlySet<string> = new Set([
     "heading2",
     "heading3",
     "heading4",
+    "tableOfContents",
     "paragraph",
     "codeBlock",
     "footnote",
@@ -480,6 +481,11 @@ class Validator {
                 this.validateInlineArray(node.contents, at(path, "contents"), false);
                 break;
 
+            case "tableOfContents":
+                this.validateOptionalInlineArray(node.title, at(path, "title"));
+                this.validateTableOfContents(config, path);
+                break;
+
             case "codeBlock":
                 this.validateCodeBlock(node, path, config);
                 break;
@@ -848,6 +854,22 @@ class Validator {
         }
         if (config?.numbered !== undefined && typeof config.numbered !== "boolean") {
             this.error("INVALID_CONFIG", at(at(path, "config"), "numbered"), "`config.numbered` must be a boolean.");
+        }
+    }
+
+    private validateTableOfContents(
+        config: Record<string, unknown> | undefined,
+        path: string,
+    ): void {
+        if (
+            config?.depth !== undefined &&
+            !(isInteger(config.depth) && config.depth >= 1 && config.depth <= 4)
+        ) {
+            this.error(
+                "INVALID_TABLE_OF_CONTENTS",
+                at(at(path, "config"), "depth"),
+                "`config.depth` must be an integer from 1 to 4.",
+            );
         }
     }
 
