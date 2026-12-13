@@ -8,7 +8,7 @@
 
 This document specifies the **block nodes** of the HTDC Schema. Block nodes are the structural elements of a document: sections, headings, tables of contents, paragraphs, code blocks, lists, tables, figures, images, and bibliographies. They occupy the flow of the document and may contain other block nodes or inline content.
 
-Inline text is specified in `03-inlines.md`. Marks (italic, bold, code, and links) are specified in `04-marks.md`.
+Inline text is specified in `03-inlines.md`. Marks (italic, bold, code, links, subscript, and superscript) are specified in `04-marks.md`.
 
 Version 1.0 defines lists as `list` nodes carrying a required `listType`, with entries represented by `listItem` nodes. Ordered lists select a marker from the defined inventory, unordered lists use bullets, and definition lists pair each term with a description. Marker glyphs and term-description layout are consumer concerns.
 
@@ -771,6 +771,8 @@ An explicit line break in the flow.
 | `config.count`  | No       | Integer ≥ 1; default `1`                   |
 
 A `lineBreak` with `config.count: 2` represents two consecutive line breaks. Producers SHOULD use paragraph boundaries instead of runs of `lineBreak` nodes to express separation between prose blocks; `lineBreak` is for breaks that are part of the content.
+
+`lineBreak` is also the one node type valid in an inline position, where it breaks the line inside its owning block rather than separating blocks. That use, including how a `lineBreak` is classified in a mixed container, is specified in `03-inlines.md` §3.2.
 
 ### 10.2 `thematicBreak`
 
