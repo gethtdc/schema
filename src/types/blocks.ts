@@ -103,6 +103,22 @@ export interface HTDCHeadingNode extends HTDCBlockNodeBase {
     config?: HTDCHeadingConfig;
 }
 
+export interface HTDCTableOfContentsConfig extends HTDCNodeConfig {
+    /** Deepest heading level to include. Integer 1–4. Default `3`. */
+    depth?: number;
+}
+
+/**
+ * A generated table of contents. The node stores no entries; a consumer
+ * computes them at render time from the document's headings.
+ */
+export interface HTDCTableOfContentsNode extends HTDCBlockNodeBase {
+    type: "tableOfContents";
+    /** Optional inline content for the title, for example "Contents". */
+    title?: HTDCInlineNode[];
+    config?: HTDCTableOfContentsConfig;
+}
+
 /** A block of continuous text. */
 export interface HTDCParagraphNode extends HTDCBlockNodeBase {
     type: "paragraph";
@@ -361,6 +377,7 @@ export type HTDCBlockNode =
     | HTDCBlockquoteNode
     | HTDCFigureNode
     | HTDCHeadingNode
+    | HTDCTableOfContentsNode
     | HTDCParagraphNode
     | HTDCCodeBlockNode
     | HTDCFootnoteNode
@@ -389,6 +406,7 @@ export type HTDCFlowBlockNode =
     | HTDCBlockquoteNode
     | HTDCFigureNode
     | HTDCHeadingNode
+    | HTDCTableOfContentsNode
     | HTDCParagraphNode
     | HTDCCodeBlockNode
     | HTDCFootnoteNode
