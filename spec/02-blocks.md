@@ -6,7 +6,7 @@
 
 ---
 
-This document specifies the **block nodes** of the HTDC Schema. Block nodes are the structural elements of a document: sections, headings, paragraphs, code blocks, lists, tables, figures, images, and bibliographies. They occupy the flow of the document and may contain other block nodes or inline content.
+This document specifies the **block nodes** of the HTDC Schema. Block nodes are the structural elements of a document: sections, headings, tables of contents, paragraphs, code blocks, lists, tables, figures, images, and bibliographies. They occupy the flow of the document and may contain other block nodes or inline content.
 
 Inline text is specified in `03-inlines.md`. Marks (italic, bold, code, and links) are specified in `04-marks.md`.
 
@@ -15,6 +15,8 @@ Version 1.0 defines lists as `list` nodes carrying a required `listType`, with e
 Version 1.0 defines tables with the HTML table structure: a `table` contains row groups, a row group contains rows, and a row contains header or data cells.
 
 Version 1.0 defines section pagination: a section may declare where its page begins and how its pages are numbered.
+
+Version 1.0 defines `tableOfContents` nodes that mark where a consumer generates a table of contents from the document's headings.
 
 Version 1.0 defines `codeBlock` nodes for verbatim, preformatted text such as source code.
 
@@ -38,15 +40,16 @@ Depending on its type, a block node may also carry:
 | `src`      | `string` | Resource reference (e.g. image path)                         |
 | `alt`      | `string` | Alternative text for a resource                              |
 | `caption`  | `array`  | Inline nodes for a caption                                   |
+| `title`    | `array`  | Inline nodes for a title                                     |
 | `config`   | `object` | Node-specific author intent and options                      |
 
 The rule for where fields go:
 
-- **Content fields** (`contents`, `value`, `src`, `alt`, `caption`) carry the actual payload of the node. They are always top-level.
+- **Content fields** (`contents`, `value`, `src`, `alt`, `caption`, `title`) carry the actual payload of the node. They are always top-level.
 - **Structural fields** (`type`, `id`) describe identity. They are always top-level.
 - **Config fields** (`config.*`) carry author intent and per-node options. They are always optional and always have documented defaults.
 
-A node that carries no content (e.g. `thematicBreak`) has only `type` and an optional `id`. A node that carries no options omits `config` entirely; an empty `config` object is valid but SHOULD be omitted.
+A node that carries no content (e.g. `thematicBreak` or `tableOfContents`) needs no content field and may consist of only `type` and an optional `id`. A node that carries no options omits `config` entirely; an empty `config` object is valid but SHOULD be omitted.
 
 Every block node MAY carry the following generic config field:
 
@@ -258,6 +261,34 @@ Numbering is not text content. Producers MUST NOT store rendered heading numbers
 ### 3.2 Page-break behavior
 
 Headings do not define page breaks. Page breaks are defined at section boundaries through `section.config.pagination` (§2.1.1). A style profile may additionally require, for example, that a level 1 heading begin on a new page, but such rules are presentation and do not change the document model.
+
+### 3.3 `tableOfContents`
+
+A `tableOfContents` is a flow node that reserves a position for a generated table of contents. It stores no entries, no links, and no page numbers; a consumer computes all of them at render time from the document's headings.
+
+```json
+{
+  "type": "tableOfContents",
+  "title": [{ "type": "text", "value": "Contents" }],
+  "config": { "depth": 3 }
+}
+```
+
+| Field               | Required | Notes                                                       |
+|---------------------|----------|-------------------------------------------------------------|
+| `title`             | No       | Inline content for the list title, for example "Contents"   |
+| `config.depth`      | No       | Integer 1–4; deepest heading level to include. Default `3`  |
+| `config.screenOnly` | No       | Boolean; see §1                                             |
+
+The entries of a `tableOfContents` are the `heading1` through `heading4` nodes in the document, in document order, including headings nested inside sections and other flow containers. A heading is included when its level is less than or equal to `config.depth`: with the default depth of `3`, `heading1`, `heading2`, and `heading3` produce entries and `heading4` does not. Headings inside `footnote` definitions are not document headings for this purpose and do not produce entries.
+
+`title` is optional inline content, not a heading node. Because it is not a heading, it is not an entry itself. A producer that uses a separate heading before the `tableOfContents` should expect that heading to appear as an entry, because it is a document heading; producers SHOULD use `title` when they need a list title that is not an entry. An empty `title` array is valid but contributes no title and SHOULD be omitted.
+
+Each entry is rendered from the heading's `contents` at render time. If the heading participates in automatic numbering (`config.numbered`), its computed number is part of the entry; heading text is never copied into the `tableOfContents` node. Entry nesting, leader dots, page numbers, indentation, and the presentation of the title are style-profile concerns. A consumer MAY omit page numbers when the output has no pages.
+
+A `tableOfContents` has no `contents` or `value`; a node with only `type` is valid and uses the default depth. If the document has no qualifying headings, the table is empty, which is not a validation error. A document MAY contain more than one `tableOfContents`, and each one is resolved independently; in version 1.0 their entries can differ only through `config.depth`. A `tableOfContents` may carry an `id`, but it is not a referenceable target in version 1.0.
+
+A `tableOfContents` is a flow node and may appear anywhere a block is legal. Producers SHOULD place it at the position where the generated list should appear, usually after the document's title material and before the first section it lists.
 
 ## 4. Paragraphs
 
@@ -826,6 +857,7 @@ The following error codes are produced during block validation. They are part of
 | `INVALID_CELL_CONTENT`   | A table cell has inline content after a block or contains a restricted node |
 | `INVALID_CELL_SPAN`      | `config.colspan` or `config.rowspan` is not an integer ≥ 1  |
 | `INVALID_CODE_BLOCK`     | A `codeBlock` has a missing or non-string `value`, or an empty `config.language` |
+| `INVALID_TABLE_OF_CONTENTS` | `config.depth` is not an integer from 1 to 4            |
 | `INVALID_FOOTNOTE`       | A `footnote` has no `id` or contains another `footnote`       |
 | `INVALID_PAGINATION`     | `config.pagination` is not an object, or one of its fields has an invalid type or value |
 | `INVALID_BIBLIOGRAPHY`   | A `bibliography` or `bibliographyEntry` has an invalid shape, key, entry type, or field |
@@ -842,6 +874,7 @@ The following error codes are produced during block validation. They are part of
 - Citation formatting, citation styles, and punctuation → style profiles
 - Inline citations → `03-inlines.md`; parsing BibTeX or LaTeX source into bibliography entries → producers
 - Syntax highlighting, code themes, line numbering, and code typography → style profiles
+- Table-of-contents entry layout, leader dots, and page numbers → §3.3 and style profiles
 - Footnote placement, separators, endnote versus footnote output, and marker typography → style profiles and §11
 - Extension details → `06-extensions.md`
 - Page breaks and page numbering are defined per section → §2.1.1
