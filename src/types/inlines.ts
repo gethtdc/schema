@@ -1,3 +1,4 @@
+import type { HTDCBreakConfig } from "./blocks";
 import type { HTDCMark } from "./marks";
 
 /** Inline text, optionally carrying a flat set of marks. */
@@ -6,6 +7,17 @@ export interface HTDCTextNode {
     value: string;
     /** Applied to the whole text node; omitted when there are no marks. */
     marks?: HTDCMark[];
+}
+
+/**
+ * An explicit line break inside inline content. The same node type is also a
+ * flow node; its position determines whether it breaks a line or separates
+ * blocks.
+ */
+export interface HTDCInlineLineBreakNode {
+    type: "lineBreak";
+    /** Number of consecutive line breaks. Integer ≥ 1. Default `1`. */
+    config?: HTDCBreakConfig;
 }
 
 /** The kind of text a reference resolves to. */
@@ -48,6 +60,7 @@ export interface HTDCFootnoteRefNode {
 /** Inline nodes defined by the schema. */
 export type HTDCInlineNode =
     | HTDCTextNode
+    | HTDCInlineLineBreakNode
     | HTDCRefNode
     | HTDCCitationNode
     | HTDCFootnoteRefNode;

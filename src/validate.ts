@@ -82,6 +82,7 @@ const BLOCK_TYPES: ReadonlySet<string> = new Set([
 
 const INLINE_TYPES: ReadonlySet<string> = new Set([
     "text",
+    "lineBreak",
     "ref",
     "citation",
     "footnoteRef",
@@ -157,6 +158,8 @@ const MARK_TYPES: ReadonlySet<string> = new Set([
     "bold",
     "code",
     "link",
+    "subscript",
+    "superscript",
 ]);
 
 /** BibTeX entry types accepted in version 1.0. */
@@ -424,7 +427,7 @@ class Validator {
         }
 
         const type = node.type;
-        if (INLINE_TYPES.has(type)) {
+        if (INLINE_TYPES.has(type) && type !== "lineBreak") {
             this.error(inlineCode, path, `Inline node \`${type}\` cannot appear in a block position.`);
             return;
         }
@@ -511,9 +514,7 @@ class Validator {
                 break;
 
             case "lineBreak":
-                if (config?.count !== undefined && !(isInteger(config.count) && config.count >= 1)) {
-                    this.error("INVALID_CONFIG", at(at(path, "config"), "count"), "`config.count` must be an integer greater than or equal to 1.");
-                }
+                this.validateBreakConfig(config, path);
                 break;
 
             case "thematicBreak":
@@ -686,7 +687,7 @@ class Validator {
             }
 
             const type = child.type;
-            if (INLINE_TYPES.has(type)) {
+            if (INLINE_TYPES.has(type) && !(type === "lineBreak" && seenBlock)) {
                 if (seenBlock) {
                     this.error(contentCode, childPath, "Inline content must precede block content.");
                     return;
@@ -729,6 +730,10 @@ class Validator {
         }
 
         const type = node.type;
+        if (type === "lineBreak") {
+            this.validateInlineLineBreak(node, path);
+            return;
+        }
         if (BLOCK_TYPES.has(type)) {
             this.error("INVALID_INLINE_CONTENT", path, `Block node \`${type}\` cannot appear in an inline position.`);
             return;
@@ -754,6 +759,19 @@ class Validator {
         }
 
         this.error("UNKNOWN_INLINE_TYPE", path, `Unknown inline node type \`${type}\`.`);
+    }
+
+    /** Validate an inline `lineBreak` node. */
+    private validateInlineLineBreak(node: Record<string, unknown>, path: string): void {
+        const config = node.config;
+        if (config === undefined) {
+            return;
+        }
+        if (!isRecord(config)) {
+            this.error("INVALID_CONFIG", at(path, "config"), "`config` must be an object.");
+            return;
+        }
+        this.validateBreakConfig(config, path);
     }
 
     /** Validate a `ref` node. Targets resolve after traversal. */
@@ -823,7 +841,20 @@ class Validator {
             this.error("INVALID_MARKS", at(path, "marks"), "`marks` must be an array of mark objects.");
             return;
         }
-        marks.forEach((mark, index) => this.validateMark(mark, at(at(path, "marks"), index)));
+        const seen = new Set<string>();
+        marks.forEach((mark, index) => {
+            this.validateMark(mark, at(at(path, "marks"), index));
+            if (isRecord(mark) && typeof mark.type === "string") {
+                seen.add(mark.type);
+            }
+        });
+        if (seen.has("subscript") && seen.has("superscript")) {
+            this.error(
+                "INVALID_MARKS",
+                at(path, "marks"),
+                "An inline node MUST NOT carry both `subscript` and `superscript`.",
+            );
+        }
     }
 
     private validateMark(mark: unknown, path: string): void {
@@ -869,6 +900,19 @@ class Validator {
                 "INVALID_TABLE_OF_CONTENTS",
                 at(at(path, "config"), "depth"),
                 "`config.depth` must be an integer from 1 to 4.",
+            );
+        }
+    }
+
+    private validateBreakConfig(
+        config: Record<string, unknown> | undefined,
+        path: string,
+    ): void {
+        if (config?.count !== undefined && !(isInteger(config.count) && config.count >= 1)) {
+            this.error(
+                "INVALID_CONFIG",
+                at(at(path, "config"), "count"),
+                "`config.count` must be an integer greater than or equal to 1.",
             );
         }
     }

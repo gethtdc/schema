@@ -3,7 +3,9 @@ export type HTDCMark =
     | { type: "italic" }
     | { type: "bold" }
     | { type: "code" }
-    | { type: "link"; href: string };
+    | { type: "link"; href: string }
+    | { type: "subscript" }
+    | { type: "superscript" };
 
 export type HTDCMarkType = HTDCMark["type"];
 
