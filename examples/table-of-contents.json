@@ -1,0 +1,112 @@
+{
+  "schemaVersion": "1.0",
+  "meta": {
+    "filename": "table-of-contents",
+    "title": "Table of Contents",
+    "subtitle": "Entries computed from headings at render time",
+    "authors": ["Ada Lovelace"],
+    "date": "2026-12-13",
+    "lang": "en",
+    "keywords": ["htdc", "schema", "table-of-contents"]
+  },
+  "root": [
+    {
+      "type": "tableOfContents",
+      "title": [{ "type": "text", "value": "Contents" }],
+      "config": { "depth": 4 }
+    },
+    {
+      "type": "section",
+      "id": "introduction",
+      "contents": [
+        {
+          "type": "heading1",
+          "id": "introduction-heading",
+          "contents": [{ "type": "text", "value": "Introduction" }]
+        },
+        {
+          "type": "paragraph",
+          "contents": [
+            { "type": "text", "value": "The table at the top of this document is generated from the document's headings. Its title is authored inline content, so the title is not itself an entry. This document sets " },
+            { "type": "text", "value": "config.depth", "marks": [{ "type": "code" }] },
+            { "type": "text", "value": " to 4; without it, the default depth of 3 would omit level 4 headings." }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "id": "structure",
+      "contents": [
+        {
+          "type": "heading1",
+          "id": "structure-heading",
+          "contents": [{ "type": "text", "value": "Document structure" }]
+        },
+        {
+          "type": "paragraph",
+          "contents": [
+            { "type": "text", "value": "Entries follow the heading hierarchy and the depth limit." }
+          ]
+        },
+        {
+          "type": "heading2",
+          "contents": [{ "type": "text", "value": "Sections and headings" }]
+        },
+        {
+          "type": "paragraph",
+          "contents": [
+            { "type": "text", "value": "Nested headings are included in document order." }
+          ]
+        },
+        {
+          "type": "heading3",
+          "contents": [{ "type": "text", "value": "Numbering" }]
+        },
+        {
+          "type": "paragraph",
+          "contents": [
+            { "type": "text", "value": "A numbered heading contributes its computed number to the entry." }
+          ]
+        },
+        {
+          "type": "heading4",
+          "contents": [{ "type": "text", "value": "Depth four" }]
+        },
+        {
+          "type": "paragraph",
+          "contents": [
+            { "type": "text", "value": "This level 4 heading is included because the table of contents declares a depth of 4." }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "id": "appendix",
+      "contents": [
+        {
+          "type": "heading1",
+          "id": "appendix-heading",
+          "contents": [{ "type": "text", "value": "Appendix" }]
+        },
+        {
+          "type": "paragraph",
+          "contents": [
+            { "type": "text", "value": "Page numbers, leader dots, and entry nesting are resolved by the style profile." }
+          ]
+        },
+        {
+          "type": "heading2",
+          "contents": [{ "type": "text", "value": "Checklist" }]
+        },
+        {
+          "type": "paragraph",
+          "contents": [
+            { "type": "text", "value": "The appendix headings appear in the same generated table as the body headings." }
+          ]
+        }
+      ]
+    }
+  ]
+}
