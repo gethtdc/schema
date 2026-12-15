@@ -6,7 +6,9 @@ settings:
 
 importers:
 
-  .:
+  .: {}
+
+  packages/schema:
     devDependencies:
       typescript:
         specifier: ^5.9.0
