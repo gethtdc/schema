@@ -14,6 +14,7 @@ npm install @htdc/schema
 
 | Import | Contents |
 |--------|----------|
+| `@htdc/schema` | Types and validator, re-exported |
 | `@htdc/schema/types` | TypeScript types for documents, nodes, marks, and metadata |
 | `@htdc/schema/validate` | `validateDocument` and validation result types |
 
