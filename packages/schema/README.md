@@ -1,6 +1,6 @@
 # @htdc/schema
 
-TypeScript types and a runtime validator for [HTDC Schema](https://github.com/gethtdc/schema) 1.0.
+TypeScript types and a runtime validator for the stable [HTDC Schema](https://github.com/gethtdc/schema) 1.0 specification, published on December 16, 2026.
 
 HTDC (*HyperText Document Composition*) Schema is a versioned JSON document model for composing documents that render consistently to print and web from a single source. This package provides the schema's TypeScript types and a validator for untrusted JSON input.
 
