@@ -10,7 +10,7 @@ HTDC (*HyperText Document Composition*) Schema defines a semantic document model
 
 ## Specification
 
-The normative specification is in [`spec/`](spec), starting with [`00-overview.md`](spec/00-overview.md).
+The normative HTDC Schema 1.0 specification is stable and was published on December 16, 2026. It is in [`spec/`](spec), starting with [`00-overview.md`](spec/00-overview.md).
 
 ## Examples
 

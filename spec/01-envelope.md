@@ -1,7 +1,8 @@
 # 01 Envelope
 
-**Status:** Draft
+**Status:** Stable
 **Version:** 1.0
+**Published:** December 16, 2026
 **Normative:** Yes
 
 ---
